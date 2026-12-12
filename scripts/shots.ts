@@ -18,10 +18,13 @@ const page = await browser.newPage({
   locale: "pt-BR",
   timezoneId: "America/Sao_Paulo",
   colorScheme: values.dark ? "dark" : "light",
-  viewport: values.phone ? { width: 390, height: 844 } : { width: 1280, height: 900 },
+  viewport: values.phone
+    ? { width: 390, height: 844 }
+    : { width: 1280, height: 900 },
 });
 page.on("console", (message) => {
-  if (message.type() === "error") console.log("console:", message.text().slice(0, 400));
+  if (message.type() === "error")
+    console.log("console:", message.text().slice(0, 400));
 });
 page.on("pageerror", (error) => console.log("erro:", error.message));
 await page.goto("/entrar");

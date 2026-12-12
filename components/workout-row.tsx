@@ -11,10 +11,7 @@ import { colorVar } from "@/lib/colors";
 import { duration, kilometers } from "@/lib/format";
 import type { Rows, Workout } from "@/lib/types";
 
-export const workoutName = (
-  workout: Workout,
-  types: Rows["workoutTypes"][],
-) =>
+export const workoutName = (workout: Workout, types: Rows["workoutTypes"][]) =>
   workout.title ??
   types.find((type) => type.id === workout.typeId)?.name ??
   "Treino";
@@ -50,7 +47,9 @@ export function WorkoutRow({
       detail={
         <>
           {details.join(" · ")}
-          {workout.note && <p className="whitespace-pre-line">{workout.note}</p>}
+          {workout.note && (
+            <p className="whitespace-pre-line">{workout.note}</p>
+          )}
           {children}
         </>
       }

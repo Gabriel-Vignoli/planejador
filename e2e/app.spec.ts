@@ -94,13 +94,17 @@ test("anota uma recaída e desfaz", async ({ page }) => {
 
 test("tarefa: anota, conclui, apaga e desfaz", async ({ page }) => {
   await page.goto("/tarefas");
-  await page.getByLabel("Nova tarefa", { exact: true }).fill("Ligar para o banco");
+  await page
+    .getByLabel("Nova tarefa", { exact: true })
+    .fill("Ligar para o banco");
   await page.getByRole("button", { name: "Alta" }).click();
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   const task = page.getByRole("checkbox", { name: "Ligar para o banco" });
   await task.click();
   await expect(task).toBeChecked();
-  await page.getByRole("button", { name: "Opções de Ligar para o banco" }).click();
+  await page
+    .getByRole("button", { name: "Opções de Ligar para o banco" })
+    .click();
   await page.getByRole("menuitem", { name: "Apagar" }).click();
   await expect(task).toBeHidden();
   await page.getByRole("button", { name: "Desfazer" }).click();
@@ -244,7 +248,9 @@ test("sair da página do caderno logo depois de escrever não perde texto", asyn
   await page.getByRole("button", { name: "Nova página" }).click();
   await page.getByLabel("Título da página").fill("Anotação rápida");
   await page.getByRole("link", { name: "Regras" }).click();
-  await expect(page.getByRole("heading", { name: "Minhas regras" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Minhas regras" }),
+  ).toBeVisible();
   await saved(page);
   await page.goto("/caderno");
   // A página nova guarda o texto, e as que já existiam ficam como estavam.
@@ -254,12 +260,106 @@ test("sair da página do caderno logo depois de escrever não perde texto", asyn
     ).toHaveCount(1);
 });
 
+test("caderno tenta de novo quando a gravação falha", async ({ page }) => {
+  await page.goto("/caderno");
+  await page.getByRole("button", { name: "Nova página" }).click();
+  await page.route("**/api/data/notes/**", (route) => route.abort());
+  await page.getByLabel("Título da página").fill("Escrito sem rede");
+  await expect(page.getByText(/Não salvou\. Tentando/)).toBeVisible();
+  // Sair da tela e voltar mantém o texto.
+  await page.getByRole("link", { name: "Regras" }).click();
+  await page.getByRole("link", { name: "Caderno" }).click();
+  await page
+    .getByRole("button", { name: /^Sem título/ })
+    .first()
+    .click();
+  await expect(page.getByLabel("Título da página")).toHaveValue(
+    "Escrito sem rede",
+  );
+  await page.unroute("**/api/data/notes/**");
+  await expect(page.getByText("Salvo", { exact: true })).toBeVisible({
+    timeout: 35_000,
+  });
+  await page.reload();
+  await expect(page.getByLabel("Título da página")).toHaveValue(
+    "Escrito sem rede",
+  );
+});
+
+test("dois aparelhos na mesma página: avisa em vez de sobrescrever", async ({
+  page,
+}) => {
+  await page.goto("/caderno");
+  await page.getByRole("button", { name: "Nova página" }).click();
+  await page.getByLabel("Título da página").fill("Do computador");
+  await page.waitForTimeout(1200);
+  await expect(page.getByText("Salvo", { exact: true })).toBeVisible();
+  const q = encodeURIComponent('[{"resource":"notes"}]');
+  const [notes] = await (await page.request.get(`/api/data?q=${q}`)).json();
+  const note = notes.find(
+    (n: { title: string }) => n.title === "Do computador",
+  );
+  await page.request.patch(`/api/data/notes/${note.id}`, {
+    data: { title: "Do celular", updatedAt: new Date().toISOString() },
+    headers: { Origin: "http://localhost:3210" },
+  });
+  await page.getByLabel("Título da página").fill("Do computador 2");
+  await expect(page.getByText(/mudou em outro aparelho/)).toBeVisible();
+  await page.getByRole("button", { name: "Abrir a do outro aparelho" }).click();
+  await expect(page.getByLabel("Título da página")).toHaveValue("Do celular");
+});
+
+test("apagar a página recém-criada abre outra", async ({ page }) => {
+  await page.goto("/caderno");
+  await page.getByRole("button", { name: "Nova página" }).click();
+  await page.getByLabel("Título da página").fill("Para apagar");
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "Apagar página" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Apagar" })
+    .click();
+  await expect(page.getByText("Para apagar")).toHaveCount(0);
+  await expect(page.getByLabel("Título da página")).toBeVisible();
+});
+
+test("a água espera o registro do dia antes de aceitar toque", async ({
+  page,
+}) => {
+  await page.route("**/api/data?*", async (route) => {
+    if (route.request().url().includes("dayLogs"))
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Mais um copo", includeHidden: true })
+    .click({ force: true, timeout: 1000 })
+    .catch(() => {});
+  await expect(page.getByText("6 de 8 copos")).toBeVisible();
+});
+
+test("Esc no campo de criar categoria não fecha o formulário", async ({
+  page,
+}) => {
+  await page.goto("/dinheiro");
+  await page.getByRole("button", { name: /Cinema/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Outro" }).click();
+  await dialog.getByLabel("Nome do novo").press("Escape");
+  await expect(dialog.getByLabel("Nome do novo")).toBeHidden();
+  await expect(dialog).toBeVisible();
+});
+
 test("evento aparece no calendário e em Hoje", async ({ page }) => {
   await page.goto("/calendario");
   await page.getByRole("button", { name: "Evento", exact: true }).click();
   await page.getByRole("dialog").getByLabel("Evento").fill("Show na praça");
   await page.getByRole("switch", { name: "Destaque do mês" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Adicionar" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Adicionar" })
+    .click();
   await expect(page.getByText("Show na praça").first()).toBeVisible();
   await saved(page);
   await page.goto("/");
@@ -268,17 +368,21 @@ test("evento aparece no calendário e em Hoje", async ({ page }) => {
 
 test("falha ao gravar volta atrás e avisa", async ({ page }) => {
   await page.goto("/habitos");
-  const check = page.getByRole("checkbox", { name: "Caminhar 20 minutos, hoje" });
+  const check = page.getByRole("checkbox", {
+    name: "Caminhar 20 minutos, hoje",
+  });
   await expect(check).not.toBeChecked();
   await page.route("**/api/data/checks", (route) =>
     route.fulfill({ status: 500, json: { error: "Erro interno" } }),
   );
   await check.click();
-  await expect(page.getByText("Erro interno")).toBeVisible();
+  await expect(page.getByText(/Não salvou\. Erro interno/)).toBeVisible();
   await expect(check).not.toBeChecked();
 });
 
-test("falha ao carregar mostra erro, e não uma tela vazia", async ({ page }) => {
+test("falha ao carregar mostra erro, e não uma tela vazia", async ({
+  page,
+}) => {
   await page.route("**/api/data?*", (route) =>
     route.fulfill({ status: 400, json: { error: "Consulta inválida" } }),
   );

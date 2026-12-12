@@ -84,6 +84,7 @@ function Steps({ day, today, setDay }: DayProps) {
         products,
         {
           data: recurring.loading ? undefined : true,
+          isPlaceholderData: recurring.stale,
           error: recurring.error,
         },
       ]}
@@ -261,7 +262,10 @@ function Products() {
                     a.name.localeCompare(b.name),
                 )
                 .map((product) => (
-                  <li key={product.id} className="flex items-center gap-2 py-2.5">
+                  <li
+                    key={product.id}
+                    className="flex items-center gap-2 py-2.5"
+                  >
                     <span className="min-w-0 flex-1 break-words">
                       {product.name}
                       {product.note && (

@@ -73,7 +73,7 @@ export function Hero({
 
 /** Nome que a pessoa dá ao dia: "Dia de prova", "Folga". */
 function DayLabel({ day }: { day: string }) {
-  const { log, save } = useDayLog(day);
+  const { log, ready, save } = useDayLog(day);
   const [text, setText] = useState<string | null>(null);
   if (text === null)
     return (
@@ -81,13 +81,15 @@ function DayLabel({ day }: { day: string }) {
         size="sm"
         variant={log?.label ? "soft" : "quiet"}
         className={log?.label ? "mt-3 max-w-full" : "mt-3 -ml-3"}
+        disabled={!ready}
         onClick={() => setText(log?.label ?? "")}
       >
         <span className="truncate">{log?.label ?? "Dar um nome ao dia"}</span>
       </Button>
     );
   const commit = () => {
-    if (text.trim() !== (log?.label ?? "")) save({ label: text.trim() || null });
+    if (text.trim() !== (log?.label ?? ""))
+      save({ label: text.trim() || null });
     setText(null);
   };
   return (

@@ -9,6 +9,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import { Card, CardHeader, Empty, Skeleton } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { useActions, useRows } from "@/lib/client/data";
+import { forgetNote } from "@/lib/client/note-saver";
 import { useToday } from "@/lib/client/today";
 import { localDay, relativeDay } from "@/lib/dates";
 import type { Rows } from "@/lib/types";
@@ -33,7 +34,8 @@ export function NotebookPage() {
     const { ids, saved } = add({ updatedAt: new Date().toISOString() });
     setChosen(ids[0]);
     setCreated(ids[0]);
-    void saved.then((ok) => !ok && setCreated(null));
+    // Gravada ou recusada, a lista já diz se ela existe.
+    void saved.then(() => setCreated(null));
     setReading(true);
   }
 
@@ -108,7 +110,9 @@ export function NotebookPage() {
                 confirmLabel="Apagar"
                 onConfirm={() => {
                   setChosen(null);
+                  setCreated(null);
                   setReading(false);
+                  forgetNote(deleting.id);
                   void remove(deleting.id);
                 }}
               />

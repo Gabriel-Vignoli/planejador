@@ -90,7 +90,10 @@ function RecordDialog({
       // "Já guardado" vazio é zero: a coluna não aceita vazio.
       parsed[field.name] = field.name === "savedCents" ? (value ?? 0) : value;
     }
-    const { startsOn, endsOn } = parsed as { startsOn?: string; endsOn?: string };
+    const { startsOn, endsOn } = parsed as {
+      startsOn?: string;
+      endsOn?: string;
+    };
     if (startsOn && endsOn && endsOn < startsOn)
       problems.endsOn = "O fim precisa ser depois do começo";
     setErrors(problems);
@@ -274,8 +277,13 @@ export function RefChips({
   function create() {
     if (name?.trim()) {
       const color =
-        resource === "products" ? {} : { color: nextColor(data as { color: string }[]) };
-      const { ids } = add({ name: name.trim(), ...color } as Draft<RefResource>);
+        resource === "products"
+          ? {}
+          : { color: nextColor(data as { color: string }[]) };
+      const { ids } = add({
+        name: name.trim(),
+        ...color,
+      } as Draft<RefResource>);
       onChange(ids[0]);
     }
     setName(null);
@@ -305,6 +313,7 @@ export function RefChips({
       ) : (
         <Input
           autoFocus
+          data-escape="own"
           aria-label="Nome do novo"
           placeholder="Nome e Enter"
           value={name}
@@ -317,10 +326,7 @@ export function RefChips({
               event.preventDefault();
               create();
             }
-            if (event.key === "Escape") {
-              event.stopPropagation();
-              setName(null);
-            }
+            if (event.key === "Escape") setName(null);
           }}
         />
       )}

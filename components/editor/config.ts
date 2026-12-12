@@ -1,10 +1,6 @@
 import type { Draft, Item, ResourceName, Rows } from "@/lib/types";
 
-export type RefResource =
-  | "groups"
-  | "products"
-  | "categories"
-  | "workoutTypes";
+export type RefResource = "groups" | "products" | "categories" | "workoutTypes";
 
 export type FieldConfig = {
   name: string;
@@ -149,7 +145,12 @@ const ITEMS: Record<Item["kind"], EditorConfig> = {
       required(text("title", "O que você quer largar", "Celular na cama")),
       text("cue", "Quando costuma acontecer", "À noite, antes de dormir"),
       text("swap", "O que fazer no lugar", "Deixar o celular na sala e ler"),
-      { name: "startsOn", label: "Sem isso desde", type: "date", required: true },
+      {
+        name: "startsOn",
+        label: "Sem isso desde",
+        type: "date",
+        required: true,
+      },
       note,
     ],
     deleteWarning: "As recaídas e a contagem de dias somem junto.",
@@ -167,7 +168,12 @@ const ITEMS: Record<Item["kind"], EditorConfig> = {
         resource: "groups",
         required: true,
       },
-      { name: "productId", label: "Produto", type: "ref", resource: "products" },
+      {
+        name: "productId",
+        label: "Produto",
+        type: "ref",
+        resource: "products",
+      },
       weekdays,
       note,
     ],
@@ -289,7 +295,12 @@ const EDITORS: { [K in ResourceName]?: EditorConfig } = {
         half: true,
         max: 1440,
       },
-      { name: "distanceMeters", label: "Distância (km)", type: "km", half: true },
+      {
+        name: "distanceMeters",
+        label: "Distância (km)",
+        type: "km",
+        half: true,
+      },
       { name: "done", label: "Já fiz", type: "toggle" },
       note,
     ],

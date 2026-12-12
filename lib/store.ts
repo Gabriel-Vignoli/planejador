@@ -123,7 +123,9 @@ export async function create(
   const rows = parsed.data as Record<string, unknown>[];
   await checkRefs(db, userId, name, rows);
 
-  const insert = db.insert(table).values(rows.map((row) => ({ ...row, userId })));
+  const insert = db
+    .insert(table)
+    .values(rows.map((row) => ({ ...row, userId })));
   try {
     if (!upsert) return (await insert.returning(visible(table))) as Row[];
     const columns = getTableColumns(table);
@@ -159,9 +161,20 @@ export async function update(
   name: string,
   id: string,
   input: unknown,
+  /** Só grava se a linha ainda for desta versão (recursos com `updatedAt`). */
+  base?: string | null,
 ) {
   const { table, schema } = resourceOrThrow(name);
   assertId(id);
+  if (base && !z.iso.datetime().safeParse(base).success)
+    throw new StoreError(400, "Versão inválida");
+  const version = getTableColumns(table).updatedAt;
+  const mine = and(eq(table.id, id), eq(table.userId, userId));
+  // O navegador só conhece milissegundos; o Postgres guarda microssegundos.
+  const sameVersion =
+    base && version
+      ? sql`date_trunc('milliseconds', ${version}) = ${base}::timestamptz`
+      : undefined;
   const parsed = schema.partial().safeParse(input);
   if (!parsed.success) throw new StoreError(400, z.prettifyError(parsed.error));
   const patch = parsed.data as Record<string, unknown>;
@@ -171,18 +184,21 @@ export async function update(
   const [row] = (await db
     .update(table)
     .set(patch)
-    .where(and(eq(table.id, id), eq(table.userId, userId)))
+    .where(and(mine, sameVersion))
     .returning(visible(table))) as Row[];
-  if (!row) throw new StoreError(404, "Registro não encontrado");
+  if (!row) {
+    const [current] = await db.select({ id: table.id }).from(table).where(mine);
+    throw current
+      ? new StoreError(409, "Mudou em outro aparelho")
+      : new StoreError(404, "Registro não encontrado");
+  }
   return row;
 }
 
 export async function remove(db: Db, userId: string, name: string, id: string) {
   const { table } = resourceOrThrow(name);
   assertId(id);
-  await db
-    .delete(table)
-    .where(and(eq(table.id, id), eq(table.userId, userId)));
+  await db.delete(table).where(and(eq(table.id, id), eq(table.userId, userId)));
 }
 
 export async function exportAll(db: Db, userId: string) {

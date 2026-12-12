@@ -123,9 +123,6 @@ export function cleanDays(
   let best = 0;
   for (let i = 1; i < marks.length; i++)
     best = Math.max(best, daysBetween(marks[i - 1], marks[i]));
-  const current = Math.max(
-    0,
-    daysBetween(days.at(-1) ?? item.startsOn, today),
-  );
+  const current = Math.max(0, daysBetween(days.at(-1) ?? item.startsOn, today));
   return { current, best: Math.max(best, current) };
 }

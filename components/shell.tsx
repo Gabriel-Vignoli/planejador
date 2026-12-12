@@ -21,9 +21,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { flushNotes, hasUnsavedNotes } from "@/lib/client/note-saver";
 import { setTheme, useTheme } from "@/lib/client/theme";
 
 type Tab = { href: string; label: string; icon: LucideIcon };
@@ -47,6 +53,7 @@ const isCurrent = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname.startsWith(href);
 
 export function Shell({ children }: { children: ReactNode }) {
+  useFreshOnRestore();
   return (
     <>
       <a
@@ -68,6 +75,16 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Voltar no navegador pode reviver a página inteira, com os dados de quem já saiu. */
+function useFreshOnRestore() {
+  useEffect(() => {
+    const reload = (event: PageTransitionEvent) =>
+      event.persisted && window.location.reload();
+    window.addEventListener("pageshow", reload);
+    return () => window.removeEventListener("pageshow", reload);
+  }, []);
+}
+
 function TopNav() {
   const pathname = usePathname();
   return (
@@ -82,7 +99,9 @@ function TopNav() {
               <li key={tab.href}>
                 <Link
                   href={tab.href}
-                  aria-current={isCurrent(pathname, tab.href) ? "page" : undefined}
+                  aria-current={
+                    isCurrent(pathname, tab.href) ? "page" : undefined
+                  }
                   className={clsx(
                     "flex h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors duration-150",
                     isCurrent(pathname, tab.href)
@@ -170,10 +189,19 @@ function SyncStatus() {
   // Fechar a aba com gravação na fila perderia o que foi digitado.
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
-      if (client.isMutating({ mutationKey: ["write"] })) event.preventDefault();
+      const unsaved = hasUnsavedNotes();
+      flushNotes();
+      if (unsaved || client.isMutating({ mutationKey: ["write"] }))
+        event.preventDefault();
     };
+    // No celular a aba some sem avisar: grava assim que sai da frente.
+    const hide = () => document.visibilityState === "hidden" && flushNotes();
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("visibilitychange", hide);
+    };
   }, [client]);
 
   return (
@@ -220,7 +248,10 @@ function BottomNav() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={clsx(itemClass, inRest ? "bg-ink text-on-ink" : "text-ink-2")}
+          className={clsx(
+            itemClass,
+            inRest ? "bg-ink text-on-ink" : "text-ink-2",
+          )}
         >
           <Ellipsis size={20} strokeWidth={1.75} aria-hidden />
           Mais
@@ -233,7 +264,9 @@ function BottomNav() {
               <Link
                 href={tab.href}
                 onClick={() => setOpen(false)}
-                aria-current={isCurrent(pathname, tab.href) ? "page" : undefined}
+                aria-current={
+                  isCurrent(pathname, tab.href) ? "page" : undefined
+                }
                 className="flex h-20 flex-col items-center justify-center gap-2 rounded-2xl bg-paper text-[13px] font-medium shadow-lift aria-[current]:bg-ink aria-[current]:text-on-ink"
               >
                 <tab.icon size={20} strokeWidth={1.75} aria-hidden />

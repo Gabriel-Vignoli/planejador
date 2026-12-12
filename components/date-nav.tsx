@@ -5,7 +5,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Ring } from "@/components/ui/progress";
-import { dayMonth, dayNumber, weekdayName, weekdayShort, weekOf } from "@/lib/dates";
+import {
+  dayMonth,
+  dayNumber,
+  weekdayName,
+  weekdayShort,
+  weekOf,
+} from "@/lib/dates";
 import { percent } from "@/lib/format";
 
 /** Título do período com anterior, próximo e a volta para hoje. */

@@ -30,10 +30,25 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent,
+} from "react";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toaster";
 import { useActions } from "@/lib/client/data";
+import { noteSaver } from "@/lib/client/note-saver";
 import type { Stroke } from "@/lib/db/schema";
-import { PAPER_WIDTH, eraseAt, strokePath } from "@/lib/domain/drawing";
+import {
+  MAX_STROKES,
+  PAPER_WIDTH,
+  eraseAt,
+  strokePath,
+} from "@/lib/domain/drawing";
 import type { Draft, Rows } from "@/lib/types";
 
 type Tool = "type" | "pencil" | "marker" | "eraser";
@@ -51,48 +66,86 @@ const INKS = [
   { value: "var(--c-moss)", label: "Verde" },
   { value: "var(--c-amber)", label: "Laranja" },
 ];
-const SAVE_AFTER = 800;
 
-/** Junta as mudanças e grava depois de uma pausa, ou na hora ao sair da página. */
-function useAutosave(id: string) {
+/**
+ * Abre a página com o que ainda não foi salvo por cima, e remonta o editor quando
+ * chega uma versão mais nova de outro aparelho sem nada pendente aqui.
+ */
+export function NoteEditor({ note }: { note: Rows["notes"] }) {
   const { edit } = useActions("notes");
-  const pending = useRef<Draft<"notes">>({});
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const saver = noteSaver(note.id, note.updatedAt, (patch, base) =>
+    edit(note.id, patch, { base, silent: true }),
+  );
+  const status = useSyncExternalStore(
+    saver.subscribe,
+    saver.getStatus,
+    saver.getStatus,
+  );
+  const version = useSyncExternalStore(
+    saver.subscribe,
+    saver.getVersion,
+    saver.getVersion,
+  );
 
-  return useMemo(() => {
-    const flush = () => {
-      clearTimeout(timer.current);
-      if (!Object.keys(pending.current).length) return;
-      const patch = pending.current;
-      pending.current = {};
-      void edit(id, { ...patch, updatedAt: new Date().toISOString() });
-    };
-    const save = (patch: Draft<"notes">) => {
-      pending.current = { ...pending.current, ...patch };
-      clearTimeout(timer.current);
-      timer.current = setTimeout(flush, SAVE_AFTER);
-    };
-    return { save, flush };
-  }, [edit, id]);
+  useEffect(() => {
+    if (saver.idle && saver.base !== note.updatedAt)
+      saver.takeTheirs(note.updatedAt);
+  }, [saver, note.updatedAt]);
+
+  useEffect(
+    () => () => {
+      void saver.flush();
+    },
+    [saver],
+  );
+
+  return (
+    <>
+      <div role="status" className="min-h-6 text-[13px] text-ink-3">
+        {status === "conflict" ? (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-sheet p-3 text-sm text-ink">
+            <p className="min-w-48 flex-1">
+              Esta página mudou em outro aparelho enquanto você escrevia.
+            </p>
+            <Button size="sm" onClick={() => saver.keepMine()}>
+              Ficar com a desta tela
+            </Button>
+            <Button size="sm" onClick={() => saver.takeTheirs(note.updatedAt)}>
+              Abrir a do outro aparelho
+            </Button>
+          </div>
+        ) : status === "failed" ? (
+          <span className="text-alert">
+            Não salvou. Tentando de novo, não feche a página
+          </span>
+        ) : status === "dirty" ? (
+          "Salvando"
+        ) : (
+          "Salvo"
+        )}
+      </div>
+      <Page
+        key={version}
+        note={{ ...note, ...saver.draft } as Rows["notes"]}
+        save={(patch) => saver.change(patch)}
+      />
+    </>
+  );
 }
 
-export function NoteEditor({ note }: { note: Rows["notes"] }) {
-  const { save, flush } = useAutosave(note.id);
+function Page({
+  note,
+  save,
+}: {
+  note: Rows["notes"];
+  save: (patch: Draft<"notes">) => void;
+}) {
   const [title, setTitle] = useState(note.title);
   const [tool, setTool] = useState<Tool>("type");
   const [ink, setInk] = useState(INKS[0].value);
   const [strokes, setStrokes] = useState<Stroke[]>(note.drawing);
   const [undone, setUndone] = useState<Stroke[][]>([]);
   const [past, setPast] = useState<Stroke[][]>([]);
-
-  useEffect(() => {
-    const onHide = () => document.visibilityState === "hidden" && flush();
-    document.addEventListener("visibilitychange", onHide);
-    return () => {
-      document.removeEventListener("visibilitychange", onHide);
-      flush();
-    };
-  }, [flush]);
 
   const editor = useEditor({
     extensions: [
@@ -117,8 +170,13 @@ export function NoteEditor({ note }: { note: Rows["notes"] }) {
       }),
   });
 
-  function draw(next: Stroke[], before = strokes) {
-    setPast((history) => [...history.slice(-50), before]);
+  function draw(next: Stroke[]) {
+    if (next.length > MAX_STROKES)
+      return toast({
+        title: "Esta página está cheia de traços. Continue numa nova",
+        tone: "error",
+      });
+    setPast((history) => [...history.slice(-50), strokes]);
     setUndone([]);
     setStrokes(next);
     save({ drawing: next });
@@ -369,7 +427,7 @@ function Canvas({
   tool: Tool;
   ink: string;
   strokes: Stroke[];
-  onChange: (next: Stroke[], before?: Stroke[]) => void;
+  onChange: (next: Stroke[]) => void;
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -414,8 +472,7 @@ function Canvas({
   }
   function move(event: PointerEvent) {
     const point = locate(event);
-    if (erasing)
-      setErasing(eraseAt(erasing, point[0], point[1], 10 * scale));
+    if (erasing) setErasing(eraseAt(erasing, point[0], point[1], 10 * scale));
     if (current && current.points.length < 5000)
       setCurrent({ ...current, points: [...current.points, point] });
   }
@@ -437,9 +494,7 @@ function Canvas({
       preserveAspectRatio="none"
       className={clsx(
         "absolute inset-0 size-full",
-        tool === "type"
-          ? "pointer-events-none"
-          : "cursor-crosshair touch-none",
+        tool === "type" ? "pointer-events-none" : "cursor-crosshair touch-none",
       )}
       onPointerDown={start}
       onPointerMove={move}

@@ -14,7 +14,12 @@ export function Providers({ children }: { children: ReactNode }) {
           queries: {
             staleTime: 30_000,
             retry: (count, error) =>
-              count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+              count < 2 &&
+              !(
+                error instanceof ApiError &&
+                error.status >= 400 &&
+                error.status < 500
+              ),
           },
         },
       }),

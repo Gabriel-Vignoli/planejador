@@ -24,7 +24,8 @@ export function useItems(from: string, to: string) {
     else void add({ itemId: item.id, day, status });
   };
   return {
-    loading: items.isPending || checksQuery.isPending,
+    loading: !items.data || !checksQuery.data,
+    stale: checksQuery.isPlaceholderData,
     error: items.error ?? checksQuery.error,
     items: items.data ?? NONE,
     checks,
@@ -50,7 +51,9 @@ export function useWeek(day: string) {
     ...recurring,
     ...source,
     week,
-    loading: recurring.loading || tasks.isPending || workouts.isPending,
+    loading: recurring.loading || !tasks.data || !workouts.data,
+    stale:
+      recurring.stale || tasks.isPlaceholderData || workouts.isPlaceholderData,
     error: recurring.error ?? tasks.error ?? workouts.error,
     progress: (date: string) => dayProgress(source, date),
     dayRatio: (date: string) =>
@@ -60,13 +63,15 @@ export function useWeek(day: string) {
 
 /** O registro do dia (água, humor, sono). Gravar cria ou atualiza. */
 export function useDayLog(day: string) {
-  const { data } = useRows("dayLogs", {
+  const { data, isPlaceholderData } = useRows("dayLogs", {
     from: startOfMonth(day),
     to: endOfMonth(day),
   });
   const { add } = useActions("dayLogs");
   return {
     log: data?.find((row) => row.day === day),
+    /** Antes disso, "zero copos" quer dizer "ainda não sei". */
+    ready: !!data && !isPlaceholderData,
     save: (patch: Omit<Parameters<typeof add>[0] & object, "day">) =>
       void add({ ...patch, day }),
   };

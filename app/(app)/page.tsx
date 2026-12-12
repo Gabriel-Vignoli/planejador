@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DateNav, WeekStrip } from "@/components/date-nav";
 import { useEditor } from "@/components/editor/editor";
 import { ItemRow } from "@/components/item-row";
+import { Stale } from "@/components/page";
 import { OverdueList, overdue } from "@/components/overdue";
 import { TaskRow, byPriority } from "@/components/task-row";
 import { Hero } from "@/components/today/hero";
@@ -67,8 +68,9 @@ function Today({
   setDay: (day: string) => void;
 }) {
   const week = useWeek(day);
-  if (week.error) return <LoadError error={week.error} />;
-  if (week.loading) return <TodaySkeleton />;
+  // Com o dia já na tela, uma falha ao atualizar não derruba o que se vê.
+  if (week.loading)
+    return week.error ? <LoadError error={week.error} /> : <TodaySkeleton />;
   const progress = week.progress(day);
 
   return (
@@ -90,34 +92,36 @@ function Today({
           progress={week.dayRatio}
         />
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr_1fr]">
-        {/* No celular as colunas empilham: o que pede ação vem primeiro. */}
-        <div className="flex min-w-0 flex-col gap-4">
-          <Reminders day={day} today={today} />
-          <Routine day={day} week={week} />
-          <TasksOfDay
-            day={day}
-            today={today}
-            week={week}
-            value={ratio(progress.tasks)}
-          />
+      <Stale when={week.stale}>
+        <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr_1fr]">
+          {/* No celular as colunas empilham: o que pede ação vem primeiro. */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <Reminders day={day} today={today} />
+            <Routine day={day} week={week} />
+            <TasksOfDay
+              day={day}
+              today={today}
+              week={week}
+              value={ratio(progress.tasks)}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <Habits day={day} week={week} />
+            <Upcoming day={day} today={today} />
+            <Care day={day} week={week} />
+            <Quitting day={day} today={today} week={week} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <Trackers day={day} week={week} />
+            <MealsOfDay day={day} />
+            <TrainingOfDay
+              day={day}
+              week={week}
+              value={ratio(progress.training)}
+            />
+          </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Habits day={day} week={week} />
-          <Upcoming day={day} today={today} />
-          <Care day={day} week={week} />
-          <Quitting day={day} today={today} week={week} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Trackers day={day} week={week} />
-          <MealsOfDay day={day} />
-          <TrainingOfDay
-            day={day}
-            week={week}
-            value={ratio(progress.training)}
-          />
-        </div>
-      </div>
+      </Stale>
     </div>
   );
 }
@@ -258,10 +262,7 @@ function TrainingOfDay({ day, week, value }: SectionProps & { value: number }) {
   const create = () => openEditor({ resource: "workouts", initial: { day } });
   return (
     <Card>
-      <CardHeader
-        title="Treino"
-        meta={workouts.length ? percent(value) : null}
-      >
+      <CardHeader title="Treino" meta={workouts.length ? percent(value) : null}>
         <IconButton
           label="Novo treino"
           icon={Plus}

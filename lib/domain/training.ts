@@ -27,7 +27,9 @@ export function lastLoad(
   const key = name.trim().toLowerCase();
   const days = new Map(
     workouts
-      .filter((row) => row.done && row.id !== before.id && row.day <= before.day)
+      .filter(
+        (row) => row.done && row.id !== before.id && row.day <= before.day,
+      )
       .map((row) => [row.id, row.day]),
   );
   return exercises
