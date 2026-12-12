@@ -1,0 +1,313 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Espera a fila de gravações esvaziar. */
+async function saved(page: Page) {
+  await page.waitForTimeout(100);
+  await expect(page.getByText("Salvando", { exact: true })).toBeHidden();
+}
+
+test.beforeEach(({ page }) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+});
+
+test("a API recusa quem não entrou e quem vem de outro site", async ({
+  playwright,
+  page,
+}) => {
+  const stranger = await playwright.request.newContext({
+    baseURL: "http://localhost:3210",
+    storageState: { cookies: [], origins: [] },
+  });
+  const q = encodeURIComponent('[{"resource":"items"}]');
+  expect((await stranger.get(`/api/data?q=${q}`)).status()).toBe(401);
+  expect((await stranger.get("/api/export")).status()).toBe(401);
+  const foreign = await page.request.post("/api/data/rules", {
+    data: { title: "x" },
+    headers: { Origin: "https://outro-site.example" },
+  });
+  expect(foreign.status()).toBe(403);
+  const unknown = await page.request.get(
+    `/api/data?q=${encodeURIComponent('[{"resource":"users"}]')}`,
+  );
+  expect(unknown.status()).toBe(404);
+  await stranger.dispose();
+});
+
+test("marca a rotina, a água e o humor, e tudo continua depois de recarregar", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const step = page.getByRole("checkbox", { name: /Separar as coisas/ });
+  await expect(step).not.toBeChecked();
+  await step.click();
+  await expect(step).toBeChecked();
+  const more = page.getByRole("button", { name: "Mais um copo" });
+  for (let i = 0; i < 3; i++) await more.click();
+  await expect(page.getByText("6 de 8 copos")).toBeVisible();
+  await page.getByRole("button", { name: "Ótimo" }).click();
+  await saved(page);
+  await page.reload();
+  await expect(step).toBeChecked();
+  await expect(page.getByText("6 de 8 copos")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ótimo" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Desmarcar também vale.
+  await step.click();
+  await saved(page);
+  await page.reload();
+  await expect(step).not.toBeChecked();
+});
+
+test("cria um hábito, marca e encerra", async ({ page }) => {
+  await page.goto("/habitos");
+  await page.getByRole("button", { name: "Adicionar" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Adicionar" }).click();
+  await expect(dialog.getByText("Preencha este campo")).toBeVisible();
+  await dialog.getByLabel("Hábito").fill("Meditar");
+  await dialog.getByLabel("Gatilho").fill("Depois do café");
+  await dialog.getByRole("button", { name: "Adicionar" }).click();
+  const card = page.getByRole("region", { name: "Meditar" });
+  await card.getByRole("checkbox").click();
+  await expect(card.getByText("1 dia seguido")).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await expect(card.getByText("1 dia seguido")).toBeVisible();
+});
+
+test("anota uma recaída e desfaz", async ({ page }) => {
+  await page.goto("/habitos");
+  const card = page.getByRole("region", { name: "Celular na cama" });
+  await expect(card.getByText("6", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Tive uma recaída" }).click();
+  await page.getByLabel("O que aconteceu antes").fill("Cansaço");
+  await page.getByRole("button", { name: "Anotar" }).click();
+  await expect(card.getByText("0", { exact: true })).toBeVisible();
+  await expect(card.getByText("Hoje: Cansaço")).toBeVisible();
+  await card.getByRole("button", { name: "Apagar" }).first().click();
+  await expect(card.getByText("6", { exact: true })).toBeVisible();
+});
+
+test("tarefa: anota, conclui, apaga e desfaz", async ({ page }) => {
+  await page.goto("/tarefas");
+  await page.getByLabel("Nova tarefa", { exact: true }).fill("Ligar para o banco");
+  await page.getByRole("button", { name: "Alta" }).click();
+  await page.keyboard.press("Tab");
+  await page.getByRole("button", { name: "Adicionar tarefa" }).click();
+  const task = page.getByRole("checkbox", { name: "Ligar para o banco" });
+  await task.click();
+  await expect(task).toBeChecked();
+  await page.getByRole("button", { name: "Opções de Ligar para o banco" }).click();
+  await page.getByRole("menuitem", { name: "Apagar" }).click();
+  await expect(task).toBeHidden();
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(task).toBeChecked();
+  await saved(page);
+  await page.reload();
+  await expect(task).toBeChecked();
+});
+
+test("traz as tarefas atrasadas para hoje", async ({ page }) => {
+  await page.goto("/tarefas");
+  await page.getByRole("button", { name: "Trazer para hoje" }).click();
+  await expect(page.getByText("Ficou para trás")).toBeHidden();
+  await saved(page);
+  await page.reload();
+  await expect(
+    page.getByRole("checkbox", { name: "Renovar a carteirinha" }),
+  ).toBeVisible();
+  await expect(page.getByText("Ficou para trás")).toBeHidden();
+});
+
+test("gasto com categoria criada na hora entra na conta do mês", async ({
+  page,
+}) => {
+  await page.goto("/dinheiro");
+  await expect(page.getByText("R$ 1.037,40")).toBeVisible();
+  await page.getByLabel("Valor").fill("abc");
+  await page.getByRole("button", { name: "Adicionar gasto" }).click();
+  await expect(page.getByText("Use um valor como 35,90")).toBeVisible();
+  await page.getByLabel("Valor").fill("37,40");
+  await page.getByLabel("Com o quê").fill("Livro");
+  await page.getByRole("button", { name: "Outro" }).click();
+  await page.getByLabel("Nome do novo").fill("Estudos");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Adicionar gasto" }).click();
+  await expect(page.getByText("R$ 1.000", { exact: true })).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByText("R$ 1.000", { exact: true })).toBeVisible();
+  await expect(page.getByText("Hoje · Estudos")).toBeVisible();
+});
+
+test("paga uma conta e o mês seguinte começa em aberto", async ({ page }) => {
+  await page.goto("/dinheiro");
+  const bill = page.getByRole("checkbox", { name: "Celular" });
+  await bill.click();
+  await expect(bill).toBeChecked();
+  await saved(page);
+  await page.getByRole("button", { name: "Avançar um mês" }).click();
+  await expect(page.getByText(/Vence em 15 de jan/)).toBeVisible();
+  await expect(bill).not.toBeChecked();
+});
+
+test("monta uma lista de compras", async ({ page }) => {
+  await page.goto("/comida");
+  await page.getByRole("button", { name: /Farmácia/ }).click();
+  for (const name of ["Curativo", "Soro"]) {
+    await page.getByLabel("Novo item").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await page.getByRole("checkbox", { name: "Soro" }).click();
+  await page.getByRole("button", { name: "Tirar os comprados" }).click();
+  await expect(page.getByRole("checkbox", { name: "Soro" })).toBeHidden();
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(page.getByRole("checkbox", { name: "Soro" })).toBeChecked();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Curativo" })).toBeVisible();
+});
+
+test("copia as refeições para a semana seguinte", async ({ page }) => {
+  await page.goto("/comida");
+  await page.getByRole("button", { name: "Avançar uma semana" }).click();
+  await page.getByRole("button", { name: "Copiar a semana anterior" }).click();
+  await expect(page.getByText("14 refeições copiadas")).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await expect(
+    page.getByRole("checkbox", { name: "Comi Ovos mexidos e pão" }),
+  ).toHaveCount(7);
+});
+
+test("exercício novo lembra a última carga", async ({ page }) => {
+  await page.goto("/treino");
+  await page.getByRole("button", { name: "Novo treino: Sexta" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Musculação" }).click();
+  await dialog.getByLabel("Descrição").fill("Treino de teste");
+  await dialog.getByLabel("Duração (min)").fill("abc");
+  await dialog.getByRole("button", { name: "Adicionar" }).click();
+  await expect(dialog.getByText("Use um número de 0 a 1440")).toBeVisible();
+  await dialog.getByLabel("Duração (min)").fill("45");
+  await dialog.getByRole("button", { name: "Adicionar" }).click();
+  await page.getByRole("button", { name: "Exercícios" }).last().click();
+  await page
+    .getByLabel("Novo exercício em Treino de teste")
+    .fill("supino reto");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: /supino reto.*4x10, \d+ kg/ }),
+  ).toBeVisible();
+});
+
+test("caderno salva sozinho o texto e o desenho", async ({ page }) => {
+  await page.goto("/caderno");
+  await page.getByRole("button", { name: "Nova página" }).click();
+  await page.getByLabel("Título da página").fill("Plano do mês");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Primeira linha");
+  await page.getByRole("button", { name: "Lápis" }).click();
+  const paper = page.locator(".note-paper");
+  const box = (await paper.boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 250);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 300, box.y + 300, { steps: 8 });
+  await page.mouse.up();
+  await expect(paper.locator("svg path")).toHaveCount(1);
+  await page.waitForTimeout(1200);
+  await saved(page);
+  await page.reload();
+  await expect(page.getByLabel("Título da página")).toHaveValue("Plano do mês");
+  await expect(page.getByText("Primeira linha").last()).toBeVisible();
+  await expect(paper.locator("svg path")).toHaveCount(1);
+  // A borracha tira o traço, e desfazer traz de volta.
+  await page.getByRole("button", { name: "Borracha" }).click();
+  await page.mouse.move(box.x + 200, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 320, { steps: 8 });
+  await page.mouse.up();
+  await expect(paper.locator("svg path")).toHaveCount(0);
+  await page.getByRole("button", { name: "Desfazer traço" }).click();
+  await expect(paper.locator("svg path")).toHaveCount(1);
+});
+
+test("sair da página do caderno logo depois de escrever não perde texto", async ({
+  page,
+}) => {
+  await page.goto("/caderno");
+  await page.getByRole("button", { name: "Nova página" }).click();
+  await page.getByLabel("Título da página").fill("Anotação rápida");
+  await page.getByRole("link", { name: "Regras" }).click();
+  await expect(page.getByRole("heading", { name: "Minhas regras" })).toBeVisible();
+  await saved(page);
+  await page.goto("/caderno");
+  await expect(page.getByText("Anotação rápida").first()).toBeVisible();
+});
+
+test("evento aparece no calendário e em Hoje", async ({ page }) => {
+  await page.goto("/calendario");
+  await page.getByRole("button", { name: "Evento", exact: true }).click();
+  await page.getByRole("dialog").getByLabel("Evento").fill("Show na praça");
+  await page.getByRole("switch", { name: "Destaque do mês" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Adicionar" }).click();
+  await expect(page.getByText("Show na praça").first()).toBeVisible();
+  await saved(page);
+  await page.goto("/");
+  await expect(page.getByText("Show na praça")).toBeVisible();
+});
+
+test("falha ao gravar volta atrás e avisa", async ({ page }) => {
+  await page.goto("/habitos");
+  const check = page.getByRole("checkbox", { name: "Caminhar 20 minutos, hoje" });
+  await expect(check).not.toBeChecked();
+  await page.route("**/api/data/checks", (route) =>
+    route.fulfill({ status: 500, json: { error: "Erro interno" } }),
+  );
+  await check.click();
+  await expect(page.getByText("Erro interno")).toBeVisible();
+  await expect(check).not.toBeChecked();
+});
+
+test("falha ao carregar mostra erro, e não uma tela vazia", async ({ page }) => {
+  await page.route("**/api/data?*", (route) =>
+    route.fulfill({ status: 400, json: { error: "Consulta inválida" } }),
+  );
+  await page.goto("/habitos");
+  await expect(page.getByText("Não deu para carregar")).toBeVisible();
+  await page.unroute("**/api/data?*");
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.getByText("Para construir")).toBeVisible();
+});
+
+const PAGES = [
+  "/",
+  "/habitos",
+  "/tarefas",
+  "/calendario",
+  "/comida",
+  "/cuidados",
+  "/treino",
+  "/dinheiro",
+  "/caderno",
+  "/regras",
+  "/ajustes",
+];
+
+for (const width of [320, 390, 768]) {
+  test(`nenhuma tela passa da largura em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of PAGES) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      const extra = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(extra, path).toBeLessThanOrEqual(0);
+    }
+  });
+}
