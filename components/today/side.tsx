@@ -69,7 +69,9 @@ export function Habits({ day, week }: { day: string; week: Week }) {
           ))}
         </ul>
       ) : (
-        <Empty>Nenhum hábito marcado para este dia.</Empty>
+        <Empty>
+          Nenhum hábito marcado para este dia. Crie e edite em Ver todos.
+        </Empty>
       )}
     </Card>
   );
@@ -241,7 +243,7 @@ export function Upcoming({ day, today }: { day: string; today: string }) {
           ))}
         </ul>
       ) : (
-        <Empty>Nenhum evento até o fim da semana que vem.</Empty>
+        <Empty>Nenhum evento nos próximos 7 dias.</Empty>
       )}
     </Card>
   );

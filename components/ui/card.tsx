@@ -56,16 +56,26 @@ export function Empty({
   );
 }
 
+const ENOUGH = 3;
+
+/** Ideias de um toque. Continuam à mão até a lista ter o bastante para começar. */
 export function Suggestions({
   options,
   onPick,
+  used = [],
 }: {
   options: string[];
   onPick: (option: string) => void;
+  /** O que a pessoa já tem. */
+  used?: { title: string }[];
 }) {
+  const left = options.filter(
+    (option) => !used.some((row) => row.title === option),
+  );
+  if (!left.length || used.length >= ENOUGH) return null;
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Sugestões">
-      {options.map((option) => (
+      {left.map((option) => (
         <li key={option}>
           <button
             type="button"

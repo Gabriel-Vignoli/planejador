@@ -134,6 +134,19 @@ function Routine({ day, week }: SectionProps) {
   const all = week.items.filter((item) => item.kind === "routine");
   const steps = all.filter((item) => isScheduled(item, day)).sort(byTime);
   const { done, total } = week.progress(day).routine;
+  const ideas = (
+    <Suggestions
+      used={all}
+      options={[
+        "Acordar e arrumar a cama",
+        "Café da manhã",
+        "Estudar",
+        "Arrumar as coisas de amanhã",
+        "Dormir",
+      ]}
+      onPick={(title) => add({ kind: "routine", title, startsOn: day })}
+    />
+  );
   return (
     <Card>
       <CardHeader
@@ -158,38 +171,28 @@ function Routine({ day, week }: SectionProps) {
         />
       </CardHeader>
       {steps.length ? (
-        <ul>
-          {steps.map((item) => (
-            <ItemRow
-              key={item.id}
-              item={item}
-              day={day}
-              source={week}
-              lead={
-                <span className="tabular w-11 shrink-0 pt-0.5 text-[13px] leading-5.5 text-ink-3">
-                  {item.time}
-                </span>
-              }
-            />
-          ))}
-        </ul>
+        <>
+          <ul>
+            {steps.map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                day={day}
+                source={week}
+                lead={
+                  <span className="tabular w-11 shrink-0 pt-0.5 text-[13px] leading-5.5 text-ink-3">
+                    {item.time}
+                  </span>
+                }
+              />
+            ))}
+          </ul>
+          <div className="mt-2 empty:hidden">{ideas}</div>
+        </>
       ) : all.length ? (
         <Empty>Nenhum passo marcado para este dia da semana.</Empty>
       ) : (
-        <Empty
-          action={
-            <Suggestions
-              options={[
-                "Acordar e arrumar a cama",
-                "Café da manhã",
-                "Estudar",
-                "Arrumar as coisas de amanhã",
-                "Dormir",
-              ]}
-              onPick={(title) => add({ kind: "routine", title, startsOn: day })}
-            />
-          }
-        >
+        <Empty action={ideas}>
           Monte a rotina uma vez e ela volta nos dias da semana que você
           escolher. Toque numa ideia para começar, ou use o botão de mais.
         </Empty>

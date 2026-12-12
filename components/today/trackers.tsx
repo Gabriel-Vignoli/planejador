@@ -57,20 +57,18 @@ export function Trackers({
           }
         />
       </CardHeader>
-      {scheduled.length > 0 ? (
-        <ul>
+      {scheduled.length > 0 && (
+        <ul className="mb-2">
           {scheduled.map((item) => (
             <ItemRow key={item.id} item={item} day={day} source={week} />
           ))}
         </ul>
-      ) : (
-        !trackers.length && (
-          <Suggestions
-            options={["Creatina", "Vitamina D", "Whey", "Ler 10 páginas"]}
-            onPick={(title) => add({ kind: "tracker", title, startsOn: day })}
-          />
-        )
       )}
+      <Suggestions
+        used={trackers}
+        options={["Creatina", "Vitamina D", "Whey"]}
+        onPick={(title) => add({ kind: "tracker", title, startsOn: day })}
+      />
       <div
         inert={!ready}
         aria-busy={!ready}

@@ -70,6 +70,30 @@ function Habits({ today }: { today: string }) {
         const current = items.data!.filter((item) => isActive(item, today));
         const habits = current.filter((item) => item.kind === "habit");
         const quits = current.filter((item) => item.kind === "quit");
+        const habitsIdeas = (
+          <Suggestions
+            used={habits}
+            options={[
+              "Ler 10 páginas",
+              "Estudar 30 minutos",
+              "Caminhar 20 minutos",
+              "Dormir antes das 23h",
+            ]}
+            onPick={(title) => add({ kind: "habit", title, startsOn: today })}
+          />
+        );
+        const quitsIdeas = (
+          <Suggestions
+            used={quits}
+            options={[
+              "Celular na cama",
+              "Refrigerante",
+              "Comprar por impulso",
+              "Dormir tarde sem motivo",
+            ]}
+            onPick={(title) => add({ kind: "quit", title, startsOn: today })}
+          />
+        );
         return (
           <div className="flex flex-col gap-4">
             <PageTitle>Hábitos</PageTitle>
@@ -91,23 +115,11 @@ function Habits({ today }: { today: string }) {
                     today={today}
                   />
                 ))}
-                {!habits.length && (
+                {habits.length ? (
+                  habitsIdeas
+                ) : (
                   <Card>
-                    <Empty
-                      action={
-                        <Suggestions
-                          options={[
-                            "Ler 10 páginas",
-                            "Estudar 30 minutos",
-                            "Caminhar 20 minutos",
-                            "Dormir antes das 23h",
-                          ]}
-                          onPick={(title) =>
-                            add({ kind: "habit", title, startsOn: today })
-                          }
-                        />
-                      }
-                    >
+                    <Empty action={habitsIdeas}>
                       Comece com um ou dois, pequenos o bastante para não ter
                       desculpa. Dá para aumentar depois.
                     </Empty>
@@ -131,23 +143,11 @@ function Habits({ today }: { today: string }) {
                     today={today}
                   />
                 ))}
-                {!quits.length && (
+                {quits.length ? (
+                  quitsIdeas
+                ) : (
                   <Card>
-                    <Empty
-                      action={
-                        <Suggestions
-                          options={[
-                            "Celular na cama",
-                            "Refrigerante",
-                            "Comprar por impulso",
-                            "Dormir tarde sem motivo",
-                          ]}
-                          onPick={(title) =>
-                            add({ kind: "quit", title, startsOn: today })
-                          }
-                        />
-                      }
-                    >
+                    <Empty action={quitsIdeas}>
                       Anote o que quer parar, quando costuma acontecer e o que
                       fazer no lugar. Aqui você conta os dias sem.
                     </Empty>
