@@ -29,7 +29,9 @@ export function Button({
       {...props}
       className={clsx(
         "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,color,opacity,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45",
-        size === "sm" ? "h-8 px-3 text-[13px]" : "h-10 px-4 text-sm",
+        size === "sm"
+          ? "relative h-8 px-3 text-[13px] after:absolute after:inset-x-0 after:-inset-y-1.5"
+          : "h-10 px-4 text-sm",
         VARIANTS[variant],
         className,
       )}

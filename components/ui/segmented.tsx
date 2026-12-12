@@ -32,7 +32,7 @@ export function Segmented<T extends string | number>({
           title={option.hint}
           onClick={() => onChange(option.value)}
           className={clsx(
-            "h-8 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors duration-150",
+            "h-10 rounded-full text-[13px] sm:h-8 font-medium whitespace-nowrap transition-colors duration-150",
             stretch ? "min-w-0 flex-1 px-1" : "px-3.5",
             value === option.value
               ? "bg-ink text-on-ink"

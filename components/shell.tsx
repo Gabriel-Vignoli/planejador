@@ -6,13 +6,13 @@ import {
   Repeat,
   BookOpen,
   CalendarDays,
+  Droplets,
   Dumbbell,
   Ellipsis,
   ListTodo,
   Moon,
   Scale,
   Settings,
-  Sparkles,
   Sun,
   Sunrise,
   Utensils,
@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { setTheme, useTheme } from "@/lib/client/theme";
@@ -34,7 +34,7 @@ const TABS: Tab[] = [
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/comida", label: "Comida", icon: Utensils },
-  { href: "/cuidados", label: "Cuidados", icon: Sparkles },
+  { href: "/cuidados", label: "Cuidados", icon: Droplets },
   { href: "/treino", label: "Treino", icon: Dumbbell },
   { href: "/dinheiro", label: "Dinheiro", icon: Wallet },
   { href: "/caderno", label: "Caderno", icon: BookOpen },
@@ -62,6 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
+      <OfflineNotice />
       <BottomNav />
     </>
   );
@@ -132,22 +133,39 @@ function ThemeToggle() {
   );
 }
 
+function subscribeOnline(notify: () => void) {
+  window.addEventListener("online", notify);
+  window.addEventListener("offline", notify);
+  return () => {
+    window.removeEventListener("online", notify);
+    window.removeEventListener("offline", notify);
+  };
+}
+const useOnline = () =>
+  useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+
+/** No celular não há barra no topo: o aviso flutua sobre a de baixo. */
+function OfflineNotice() {
+  if (useOnline()) return null;
+  return (
+    <p
+      role="status"
+      className="fixed inset-x-4 top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-center text-[13px] text-on-ink shadow-float lg:hidden"
+    >
+      Sem internet. Salva quando voltar, não feche o app
+    </p>
+  );
+}
+
 /** Só aparece quando há algo a dizer: gravando, ou sem internet. */
 function SyncStatus() {
   const writing = useIsMutating({ mutationKey: ["write"] }) > 0;
   const client = useQueryClient();
-  const [online, setOnline] = useState(true);
-
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
+  const online = useOnline();
 
   // Fechar a aba com gravação na fila perderia o que foi digitado.
   useEffect(() => {

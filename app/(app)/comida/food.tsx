@@ -46,6 +46,19 @@ function Meals({ day, today, setDay }: DayProps) {
   const query = useRows("meals", { from: addDays(week[0], -7), to: week[6] });
   const { add, remove } = useActions("meals");
 
+  // No celular os dias rolam para o lado: abre já no dia escolhido.
+  const showDay = useCallback(
+    (box: HTMLDivElement | null) => {
+      const target = box?.querySelector(`[data-day="${day}"]`);
+      if (!box || !target) return;
+      box.scrollLeft +=
+        target.getBoundingClientRect().left -
+        box.getBoundingClientRect().left -
+        16;
+    },
+    [day],
+  );
+
   function copyLastWeek(meals: Rows["meals"][]) {
     const free = (date: string, slot: string) =>
       !meals.some((meal) => meal.day === date && meal.slot === slot);
@@ -94,6 +107,7 @@ function Meals({ day, today, setDay }: DayProps) {
           {() => (
             <div
               key={week[0]}
+              ref={showDay}
               className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto p-0.5 px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0.5 md:grid-cols-4 xl:grid-cols-7"
             >
               {week.map((date) => (
@@ -123,13 +137,9 @@ function MealDay({
 }) {
   const openEditor = useEditor();
   const { edit } = useActions("meals");
-  // No celular os dias rolam para o lado: abre já no de hoje.
-  const showToday = useCallback((node: HTMLElement | null) => {
-    if (node?.parentElement) node.parentElement.scrollLeft = node.offsetLeft - 16;
-  }, []);
   return (
     <section
-      ref={day === today ? showToday : undefined}
+      data-day={day}
       aria-label={weekdayName(day)}
       className={clsx(
         "w-[78%] shrink-0 snap-start rounded-2xl bg-well p-2 sm:w-auto sm:min-w-0",
@@ -372,7 +382,7 @@ function ListDetail({
           className="h-11"
           disabled={!name.trim()}
         >
-          Pôr
+          Adicionar
         </Button>
       </form>
       {items.length > 0 && (

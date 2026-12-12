@@ -25,7 +25,7 @@ export function Check({
         "relative flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-150 after:absolute after:-inset-2.5 active:scale-90",
         checked
           ? "border-done bg-done text-sheet"
-          : "border-line-strong hover:border-ink",
+          : "border-control hover:border-ink",
         dashed && !checked && "border-dashed",
       )}
     >

@@ -21,6 +21,7 @@ import {
   weekdayName,
   weekdayShort,
 } from "@/lib/dates";
+import { byTime } from "@/lib/domain/day";
 import { plural } from "@/lib/format";
 import type { Rows } from "@/lib/types";
 
@@ -55,7 +56,8 @@ function Calendar({ day, today, setDay }: DayProps) {
       initial: { day: date, color: "amber", highlight: false },
     });
 
-  const entriesOn = (date: string): Entry[] => [
+  const entriesOn = (date: string): Entry[] =>
+    [
     ...(events.data ?? [])
       .filter((event) => event.day === date)
       .map((event) => ({
@@ -74,7 +76,10 @@ function Calendar({ day, today, setDay }: DayProps) {
         color: "var(--line-strong)",
         done: !!task.doneOn,
       })),
-  ];
+    ].sort(
+      (a: Entry, b: Entry) =>
+        Number(!!a.done) - Number(!!b.done) || byTime(a, b),
+    );
 
   return (
     <div className="flex flex-col gap-4">
@@ -207,7 +212,12 @@ function DayDetail({
             const content = (
               <>
                 <Dot color={entry.color} />
-                <span className="min-w-0 flex-1 break-words">
+                <span
+                  className={clsx(
+                    "min-w-0 flex-1 break-words",
+                    entry.done && "text-ink-3 line-through",
+                  )}
+                >
                   {entry.title}
                   {entry.event?.note && (
                     <span className="block text-[13px] whitespace-pre-line text-ink-3">

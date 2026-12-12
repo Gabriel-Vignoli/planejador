@@ -18,6 +18,7 @@
   --on-ink: #faf9f7;
   --line: rgb(22 21 19 / 0.09);
   --line-strong: rgb(22 21 19 / 0.22);
+  --control: rgb(22 21 19 / 0.5);
   --done: #4c7a4b;
   --alert: #b3382c;
   --c-moss: #45863e;
@@ -46,6 +47,7 @@
     --on-ink: #161513;
     --line: rgb(241 238 232 / 0.09);
     --line-strong: rgb(241 238 232 / 0.24);
+    --control: rgb(241 238 232 / 0.4);
     --done: #7bb078;
     --alert: #ec8074;
     --c-moss: #579950;
@@ -74,6 +76,7 @@
   --on-ink: #161513;
   --line: rgb(241 238 232 / 0.09);
   --line-strong: rgb(241 238 232 / 0.24);
+  --control: rgb(241 238 232 / 0.4);
   --done: #7bb078;
   --alert: #ec8074;
   --c-moss: #579950;
@@ -103,6 +106,7 @@
   --color-on-ink: var(--on-ink);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-control: var(--control);
   --color-done: var(--done);
   --color-alert: var(--alert);
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;

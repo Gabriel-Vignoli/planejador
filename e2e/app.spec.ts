@@ -96,8 +96,7 @@ test("tarefa: anota, conclui, apaga e desfaz", async ({ page }) => {
   await page.goto("/tarefas");
   await page.getByLabel("Nova tarefa", { exact: true }).fill("Ligar para o banco");
   await page.getByRole("button", { name: "Alta" }).click();
-  await page.keyboard.press("Tab");
-  await page.getByRole("button", { name: "Adicionar tarefa" }).click();
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   const task = page.getByRole("checkbox", { name: "Ligar para o banco" });
   await task.click();
   await expect(task).toBeChecked();
@@ -111,8 +110,10 @@ test("tarefa: anota, conclui, apaga e desfaz", async ({ page }) => {
   await expect(task).toBeChecked();
 });
 
-test("traz as tarefas atrasadas para hoje", async ({ page }) => {
-  await page.goto("/tarefas");
+test("mostra as tarefas atrasadas em Hoje e traz para o dia", async ({
+  page,
+}) => {
+  await page.goto("/");
   await page.getByRole("button", { name: "Trazer para hoje" }).click();
   await expect(page.getByText("Ficou para trás")).toBeHidden();
   await saved(page);
@@ -301,6 +302,39 @@ const PAGES = [
   "/regras",
   "/ajustes",
 ];
+
+test("no celular, as refeições abrem no dia de hoje", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/comida");
+  const today = new Intl.DateTimeFormat("pt-BR", {
+    weekday: "long",
+    timeZone: "America/Sao_Paulo",
+  })
+    .format(new Date())
+    .replace("-feira", "");
+  await expect(
+    page.getByRole("region", { name: new RegExp(`^${today}$`, "i") }),
+  ).toBeInViewport({ ratio: 0.1 });
+});
+
+test("sem internet, avisa no celular e grava quando volta", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  const step = page.getByRole("checkbox", { name: "Creatina" });
+  const before = await step.isChecked();
+  await context.setOffline(true);
+  await expect(page.getByText(/Sem internet\. Salva/)).toBeVisible();
+  await step.click();
+  await expect(step).toBeChecked({ checked: !before });
+  await context.setOffline(false);
+  await expect(page.getByText(/Sem internet\. Salva/)).toBeHidden();
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(step).toBeChecked({ checked: !before });
+});
 
 for (const width of [320, 390, 768]) {
   test(`nenhuma tela passa da largura em ${width}px`, async ({ page }) => {

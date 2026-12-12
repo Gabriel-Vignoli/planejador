@@ -6,7 +6,7 @@ import { COLOR_LABELS, COLOR_NAMES, colorVar } from "@/lib/colors";
 import { WEEKDAYS } from "@/lib/dates";
 
 export const inputClass =
-  "h-11 w-full min-w-0 rounded-xl border border-transparent bg-paper px-3 text-base text-ink shadow-lift placeholder:text-ink-3 hover:border-line-strong focus:border-ink focus:outline-none sm:text-sm";
+  "h-11 w-full min-w-0 rounded-xl border border-line-strong bg-paper px-3 text-base text-ink shadow-lift placeholder:text-ink-3 hover:border-control focus:border-ink focus:outline-none sm:text-sm";
 
 export function Field({
   label,
