@@ -274,7 +274,7 @@ export function RefChips({
   function create() {
     if (name?.trim()) {
       const color =
-        resource === "products" ? {} : { color: nextColor(data.length) };
+        resource === "products" ? {} : { color: nextColor(data as { color: string }[]) };
       const { ids } = add({ name: name.trim(), ...color } as Draft<RefResource>);
       onChange(ids[0]);
     }

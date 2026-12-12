@@ -69,6 +69,8 @@ const longWeekday = formatter({ weekday: "long" });
 const shortWeekday = formatter({ weekday: "short" });
 const monthYear = formatter({ month: "long", year: "numeric" });
 const monthOnly = formatter({ month: "long" });
+/** dez */
+export const monthShort = formatter({ month: "short" });
 
 /** Segunda, Sábado: sem o "-feira", que só ocupa espaço. */
 export const weekdayName = (day: string) =>

@@ -5,21 +5,22 @@ import { useMemo, useState } from "react";
 import { useEditor } from "@/components/editor/editor";
 import { EndedItems } from "@/components/ended-items";
 import { Loaded, PageTitle, WithDay } from "@/components/page";
+import { SlipDialog } from "@/components/slip-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, Empty, Suggestions } from "@/components/ui/card";
 import { Check } from "@/components/ui/check";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/field";
 import { RowMenu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { useActions, useRows } from "@/lib/client/data";
 import {
   addDays,
   dayMonth,
-  dayMonthShort,
+  monthShort,
+  daysBetween,
   range,
   relativeDay,
   startOfWeek,
+  WEEKDAYS,
   weekdaysLabel,
 } from "@/lib/dates";
 import {
@@ -35,7 +36,8 @@ import { percent, plural } from "@/lib/format";
 import type { Item, Rows } from "@/lib/types";
 
 const HISTORY_DAYS = 370;
-const WEEKS = 18;
+const MIN_WEEKS = 8;
+const MAX_WEEKS = 18;
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
 export function HabitsPage() {
@@ -276,8 +278,9 @@ function HabitCard({
             : "Sem sequência agora"}
         </span>
         <span className="tabular">
-          {percent(recent.length ? done / recent.length : 0)} nos últimos 30
-          dias
+          {item.startsOn > monthAgo
+            ? `${done} de ${plural(recent.length, "dia", "dias")} desde que começou`
+            : `${percent(recent.length ? done / recent.length : 0)} nos últimos 30 dias`}
         </span>
       </p>
       {item.note && (
@@ -289,7 +292,7 @@ function HabitCard({
   );
 }
 
-/** Uma coluna por semana, uma linha por dia, das mais antigas para as novas. */
+/** Uma coluna por semana, uma linha por dia, desde que o hábito começou. */
 function Heatmap({
   item,
   checks,
@@ -300,7 +303,11 @@ function Heatmap({
   today: string;
 }) {
   const monday = startOfWeek(today);
-  const days = range(addDays(monday, -7 * (WEEKS - 1)), addDays(monday, 6));
+  const age = daysBetween(startOfWeek(item.startsOn), monday) / 7 + 1;
+  const weeks = Math.max(MIN_WEEKS, Math.min(MAX_WEEKS, age));
+  const first = addDays(monday, -7 * (weeks - 1));
+  const days = range(first, addDays(monday, 6));
+  const mondays = days.filter((_, index) => index % 7 === 0);
   const done = days.filter(
     (day) => statusOf(checks, item.id, day) === "done",
   ).length;
@@ -317,25 +324,43 @@ function Heatmap({
   return (
     <div
       role="img"
-      aria-label={`${plural(done, "dia feito", "dias feitos")} nas últimas ${WEEKS} semanas`}
-      className="mt-4 grid grid-flow-col grid-rows-7 gap-[3px]"
-      style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }}
+      aria-label={`${plural(done, "dia feito", "dias feitos")} nas últimas ${weeks} semanas`}
+      className="mt-4 grid max-w-fit gap-[3px] text-[11px] leading-none text-ink-3"
+      style={{
+        gridTemplateColumns: `1rem repeat(${weeks}, minmax(0, 1.5rem))`,
+      }}
     >
-      {days.map((day) => {
-        const { text, color } = look(day);
-        return (
-          <span
-            key={day}
-            title={[dayMonth(day), text].filter(Boolean).join(": ")}
-            className="h-2.5 rounded-[3px]"
-            style={{
-              background: color,
-              outline: day === today ? "1.5px solid var(--ink)" : undefined,
-              outlineOffset: 1,
-            }}
-          />
-        );
-      })}
+      <span />
+      {mondays.map((day, index) => (
+        <span key={day} className="h-3.5 overflow-visible whitespace-nowrap">
+          {/* O mês aparece na primeira semana dele, se couber. */}
+          {(index === 0
+            ? mondays[1].slice(0, 7) === day.slice(0, 7)
+            : mondays[index - 1].slice(0, 7) !== day.slice(0, 7)) &&
+            monthShort(day)}
+        </span>
+      ))}
+      {WEEKDAYS.map((weekday, row) => [
+        <span key={weekday.value} className="self-center">
+          {weekday.letter}
+        </span>,
+        ...mondays.map((start) => {
+          const day = addDays(start, row);
+          const { text, color } = look(day);
+          return (
+            <span
+              key={day}
+              title={[dayMonth(day), text].filter(Boolean).join(": ")}
+              className="h-3 rounded-[3px]"
+              style={{
+                background: color,
+                outline: day === today ? "1.5px solid var(--ink)" : undefined,
+                outlineOffset: 1,
+              }}
+            />
+          );
+        }),
+      ])}
     </div>
   );
 }
@@ -409,7 +434,7 @@ function QuitCard({
       {recent.length > 0 && (
         <ul aria-label="Últimas recaídas" className="mt-2 text-[13px]">
           {recent.map((slip) => (
-            <li key={slip.id} className="flex items-center gap-2 text-ink-3">
+            <li key={slip.id} className="flex min-h-11 items-center gap-2 text-ink-3">
               <span className="min-w-0 flex-1 truncate">
                 {relativeDay(slip.day, today)}
                 {slip.note && `: ${slip.note}`}
@@ -429,74 +454,11 @@ function QuitCard({
       {slipping && (
         <SlipDialog
           item={item}
+          initialDay={today}
           today={today}
           onClose={() => setSlipping(false)}
         />
       )}
     </Card>
-  );
-}
-
-function SlipDialog({
-  item,
-  today,
-  onClose,
-}: {
-  item: Item;
-  today: string;
-  onClose: () => void;
-}) {
-  const { add } = useActions("slips");
-  const [day, setDay] = useState(today);
-  const [note, setNote] = useState("");
-  const valid = !!day && day <= today && day >= item.startsOn;
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title="Anotar recaída"
-      description="Saber o que levou a isso vale mais que a contagem perdida."
-    >
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!valid) return;
-          add({ itemId: item.id, day, note: note.trim() || null });
-          onClose();
-        }}
-      >
-        <Field
-          label="Dia"
-          htmlFor="slip-day"
-          error={
-            valid
-              ? undefined
-              : `Use um dia entre ${dayMonthShort(item.startsOn)} e hoje`
-          }
-        >
-          <Input
-            id="slip-day"
-            type="date"
-            value={day}
-            min={item.startsOn}
-            max={today}
-            onChange={(event) => setDay(event.target.value)}
-          />
-        </Field>
-        <Field label="O que aconteceu antes" htmlFor="slip-note">
-          <Textarea
-            id="slip-note"
-            value={note}
-            maxLength={2000}
-            placeholder="Cansaço, tédio, estava com alguém"
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </Field>
-        <Button type="submit" variant="primary" className="self-end px-6">
-          Anotar
-        </Button>
-      </form>
-    </Dialog>
   );
 }

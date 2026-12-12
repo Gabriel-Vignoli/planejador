@@ -27,6 +27,11 @@ export const COLOR_LABELS: Record<ColorName, string> = {
 export const colorVar = (name: string | null | undefined) =>
   `var(--c-${COLOR_NAMES.includes(name as ColorName) ? name : "clay"})`;
 
-/** Cor sugerida para o próximo de uma lista, para não nascerem todos iguais. */
-export const nextColor = (count: number): ColorName =>
-  COLOR_NAMES[count % (COLOR_NAMES.length - 1)];
+/** Primeira cor que ninguém da lista usa; com todas em uso, recomeça. */
+export function nextColor(used: { color: string }[]): ColorName {
+  const palette = COLOR_NAMES.filter((name) => name !== "clay");
+  return (
+    palette.find((name) => !used.some((row) => row.color === name)) ??
+    palette[used.length % palette.length]
+  );
+}

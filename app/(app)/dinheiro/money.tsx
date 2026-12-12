@@ -181,7 +181,7 @@ function Summary({
       <div className="grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-12">
         <div>
           <h2 className="text-sm text-ink-2">
-            {sum.left >= 0 ? "Sobra" : "Falta"}{" "}
+            {sum.left >= 0 ? "Deve sobrar" : "Vai faltar"}{" "}
             {view === "month" ? "no mês" : "na semana"}
           </h2>
           <p
@@ -289,28 +289,32 @@ function Spending({
             onChange={(event) => setDescription(event.target.value)}
           />
         </div>
-        <Input
-          type="date"
-          aria-label="Dia"
-          value={day}
-          onChange={(event) => setDay(event.target.value)}
-        />
-        <div role="group" aria-label="Categoria">
-          <RefChips
-            resource="categories"
-            optional
-            value={categoryId}
-            onChange={setCategoryId}
-          />
-        </div>
-        {!categories.length && (
-          <Suggestions
-            options={["Mercado", "Transporte", "Lazer", "Estudos", "Roupas"]}
-            onPick={(name) => {
-              const { ids } = addCategory({ name, color: nextColor(0) });
-              setCategoryId(ids[0]);
-            }}
-          />
+        {(amount || description) && (
+          <div className="flex animate-[fade_.2s] flex-col gap-2.5">
+            <Input
+              type="date"
+              aria-label="Dia"
+              value={day}
+              onChange={(event) => setDay(event.target.value)}
+            />
+            <div role="group" aria-label="Categoria">
+              <RefChips
+                resource="categories"
+                optional
+                value={categoryId}
+                onChange={setCategoryId}
+              />
+            </div>
+            {!categories.length && (
+              <Suggestions
+                options={["Mercado", "Transporte", "Lazer", "Estudos", "Roupas"]}
+                onPick={(name) => {
+                  const { ids } = addCategory({ name, color: nextColor([]) });
+                  setCategoryId(ids[0]);
+                }}
+              />
+            )}
+          </div>
         )}
         <Button
           type="submit"
@@ -573,7 +577,7 @@ function WhereItWent({
     openEditor({
       resource: "categories",
       initial: {
-        color: nextColor(categories.length),
+        color: nextColor(categories),
         sort: categories.length,
       },
     });
@@ -608,18 +612,22 @@ function WhereItWent({
                     )}
                   </span>
                 </span>
+                {/* Todas na mesma escala: a maior categoria enche a barra. */}
                 <Bar
-                  label={
-                    limit !== null
-                      ? `${row.name}: parte do limite`
-                      : `${row.name}: parte do total`
-                  }
-                  value={row.cents / (limit || total || 1)}
-                  color={over ? "var(--alert)" : colorVar(row.color)}
+                  label={`${row.name}, comparado à maior categoria`}
+                  value={row.cents / (spent[0]?.cents || 1)}
+                  color={colorVar(row.color)}
                 />
-                {over && (
-                  <span className="mt-1 block text-[13px] text-alert">
-                    Passou {money(row.cents - limit)} do limite
+                {limit !== null && (
+                  <span
+                    className={clsx(
+                      "mt-1 block text-[13px]",
+                      over ? "font-medium text-alert" : "text-ink-3",
+                    )}
+                  >
+                    {over
+                      ? `Passou ${money(row.cents - limit)} do limite`
+                      : `${percent(limit ? row.cents / limit : 0)} do limite`}
                   </span>
                 )}
               </>

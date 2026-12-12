@@ -193,7 +193,7 @@ function Summary({
       label: "Dias ativos",
       value: `${new Set(done.map((row) => row.day)).size}/7`,
     },
-    { label: "Seguidas na meta", value: plural(weeks, "semana", "semanas") },
+    { label: "Seguidas com a meta", value: plural(weeks, "semana", "semanas") },
   ];
   return (
     <Card label="Resumo da semana" className="p-5! sm:p-6!">
@@ -305,21 +305,22 @@ function WorkoutEntry({
   return (
     <>
       <WorkoutRow workout={workout}>
-        <Button
-          size="sm"
-          className="mt-2 flex"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {own.length
-            ? plural(own.length, "exercício", "exercícios")
-            : "Exercícios"}
-          <ChevronDown
-            size={14}
-            aria-hidden
-            className={clsx("transition-transform", open && "rotate-180")}
-          />
-        </Button>
+        <div className="mt-2">
+          <Button
+            size="sm"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {own.length
+              ? plural(own.length, "exercício", "exercícios")
+              : "Exercícios"}
+            <ChevronDown
+              size={14}
+              aria-hidden
+              className={clsx("transition-transform", open && "rotate-180")}
+            />
+          </Button>
+        </div>
       </WorkoutRow>
       {open && (
         <li>
@@ -431,7 +432,7 @@ function Exercises({
           onChange={(event) => setTitle(event.target.value)}
         />
         <Button type="submit" className="h-11" disabled={!title.trim()}>
-          Pôr
+          Adicionar
         </Button>
       </form>
       {!own.length && template && (
@@ -576,7 +577,7 @@ function Types({ types }: { types: Rows["workoutTypes"][] }) {
   const create = () =>
     openEditor({
       resource: "workoutTypes",
-      initial: { color: nextColor(types.length) },
+      initial: { color: nextColor(types) },
     });
   return (
     <Card>
@@ -601,7 +602,7 @@ function Types({ types }: { types: Rows["workoutTypes"][] }) {
           action={
             <Suggestions
               options={["Musculação", "Corrida", "Bicicleta"]}
-              onPick={(name) => add({ name, color: nextColor(types.length) })}
+              onPick={(name) => add({ name, color: nextColor(types) })}
             />
           }
         >

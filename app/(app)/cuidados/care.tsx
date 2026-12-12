@@ -18,8 +18,8 @@ import {
 import { Segmented } from "@/components/ui/segmented";
 import { useActions, useRows } from "@/lib/client/data";
 import { useItems } from "@/lib/client/items";
-import { colorVar } from "@/lib/colors";
-import { addDays, dayMonth, weekdayName, weekOf } from "@/lib/dates";
+import { colorVar, nextColor } from "@/lib/colors";
+import { addDays, weekOf, weekTitle } from "@/lib/dates";
 import { isActive, isScheduled, itemProgress, ratio } from "@/lib/domain/day";
 import { plural } from "@/lib/format";
 
@@ -37,7 +37,7 @@ function Care({ day, today, setDay }: DayProps) {
   return (
     <div className="flex flex-col gap-4">
       <DateNav
-        title={`${weekdayName(day)}, ${dayMonth(day)}`}
+        title={weekTitle(day)}
         unit="semana"
         isToday={day === today}
         onToday={() => setDay(today)}
@@ -198,7 +198,11 @@ function Steps({ day, today, setDay }: DayProps) {
                           !groups.data!.some((group) => group.name === name),
                       )}
                       onPick={(name) =>
-                        add({ name, sort: groups.data!.length })
+                        add({
+                          name,
+                          color: nextColor(groups.data!),
+                          sort: groups.data!.length,
+                        })
                       }
                     />
                     <Button
@@ -208,7 +212,7 @@ function Steps({ day, today, setDay }: DayProps) {
                         openEditor({
                           resource: "groups",
                           initial: {
-                            color: "rose",
+                            color: nextColor(groups.data!),
                             sort: groups.data!.length,
                           },
                         })
