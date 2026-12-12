@@ -1,26 +1,259 @@
 @import "tailwindcss";
 
+/*
+ * Mundo: pedras de rio empilhadas numa bancada clara. A bancada é o fundo, as
+ * folhas são os cartões e a tinta preta marca o que está escolhido. A cor fica
+ * nas pedras e no que elas contam.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light;
+  --bench: #e9e7e3;
+  --sheet: #f6f5f2;
+  --paper: #ffffff;
+  --well: #eceae6;
+  --stone: #d3cfc8;
+  --ink: #161513;
+  --ink-2: #55514b;
+  --ink-3: #6b665f;
+  --on-ink: #faf9f7;
+  --line: rgb(22 21 19 / 0.09);
+  --line-strong: rgb(22 21 19 / 0.22);
+  --done: #4c7a4b;
+  --alert: #b3382c;
+  --c-moss: #45863e;
+  --c-rose: #c85f77;
+  --c-amber: #eb933b;
+  --c-slate: #3f81c1;
+  --c-clay: #a89684;
+  --c-plum: #8a5cb1;
+  --c-teal: #129a92;
+  --c-brick: #b75131;
+  --lift: 0 1px 2px rgb(22 21 19 / 0.05);
+  --float: 0 12px 40px rgb(22 21 19 / 0.16), 0 0 0 1px rgb(22 21 19 / 0.05);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bench: #141312;
+    --sheet: #1d1c1a;
+    --paper: #282623;
+    --well: #191816;
+    --stone: #3b3834;
+    --ink: #f1eee8;
+    --ink-2: #b5afa6;
+    --ink-3: #968f86;
+    --on-ink: #161513;
+    --line: rgb(241 238 232 / 0.09);
+    --line-strong: rgb(241 238 232 / 0.24);
+    --done: #7bb078;
+    --alert: #ec8074;
+    --c-moss: #579950;
+    --c-rose: #be566e;
+    --c-amber: #d37e1e;
+    --c-slate: #5194d5;
+    --c-clay: #a39484;
+    --c-plum: #ac7dd5;
+    --c-teal: #25a39b;
+    --c-brick: #cb6443;
+    --lift: 0 0 0 1px rgb(241 238 232 / 0.04);
+    --float: 0 16px 48px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(241 238 232 / 0.1);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bench: #141312;
+  --sheet: #1d1c1a;
+  --paper: #282623;
+  --well: #191816;
+  --stone: #3b3834;
+  --ink: #f1eee8;
+  --ink-2: #b5afa6;
+  --ink-3: #968f86;
+  --on-ink: #161513;
+  --line: rgb(241 238 232 / 0.09);
+  --line-strong: rgb(241 238 232 / 0.24);
+  --done: #7bb078;
+  --alert: #ec8074;
+  --c-moss: #579950;
+  --c-rose: #be566e;
+  --c-amber: #d37e1e;
+  --c-slate: #5194d5;
+  --c-clay: #a39484;
+  --c-plum: #ac7dd5;
+  --c-teal: #25a39b;
+  --c-brick: #cb6443;
+  --lift: 0 0 0 1px rgb(241 238 232 / 0.04);
+  --float: 0 16px 48px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(241 238 232 / 0.1);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@theme inline {
+  --color-bench: var(--bench);
+  --color-sheet: var(--sheet);
+  --color-paper: var(--paper);
+  --color-well: var(--well);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-on-ink: var(--on-ink);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-done: var(--done);
+  --color-alert: var(--alert);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --shadow-lift: var(--lift);
+  --shadow-float: var(--float);
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  body {
+    background: var(--bench);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--c-amber) 35%, transparent);
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    opacity: 0.5;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Papel pautado do caderno: o texto assenta nas linhas de 32px. */
+.note-paper {
+  --rule: 32px;
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--rule) - 1px),
+    var(--line) calc(var(--rule) - 1px)
+  );
+  background-size: 100% var(--rule);
+}
+.note-text {
+  min-height: 50dvh;
+  font-size: 16px;
+  line-height: var(--rule);
+  overflow-wrap: anywhere;
+  outline: none;
+
+  & h2 {
+    font-size: 22px;
+    font-weight: 600;
+  }
+  & h3 {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  & ul:not([data-type="taskList"]) {
+    list-style: disc;
+    padding-left: 22px;
+  }
+  & ol {
+    list-style: decimal;
+    padding-left: 22px;
+  }
+  & blockquote {
+    padding-left: 16px;
+    border-left: 3px solid var(--line-strong);
+    color: var(--ink-2);
+  }
+  & mark {
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--c-amber) 35%, transparent);
+    color: inherit;
+  }
+  & code {
+    border-radius: 4px;
+    background: var(--well);
+    padding: 1px 5px;
+    font-size: 0.9em;
+  }
+  & pre {
+    border-radius: 12px;
+    background: var(--well);
+    padding: 0 14px;
+    overflow-x: auto;
+  }
+  & ul[data-type="taskList"] li {
+    display: flex;
+    gap: 10px;
+
+    & > div {
+      flex: 1;
+      min-width: 0;
+    }
+    & input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--done);
+      vertical-align: middle;
+    }
+    &[data-checked="true"] > div > p {
+      color: var(--ink-3);
+      text-decoration: line-through;
+    }
+  }
+  & p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--ink-3);
+    pointer-events: none;
+  }
 }
