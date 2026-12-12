@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { useState, type FormEvent } from "react";
 import { DateNav } from "@/components/date-nav";
 import { PRIORITIES, TASK_AREAS } from "@/components/editor/config";
+import { OverdueList, overdue } from "@/components/overdue";
 import { Loaded, WithDay } from "@/components/page";
 import { TaskRow, byPriority } from "@/components/task-row";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Card, CardHeader, Empty } from "@/components/ui/card";
 import { Chips, Input } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { useActions, useRows } from "@/lib/client/data";
+import { useLastArea } from "@/lib/client/last-area";
 import {
   addDays,
   dayMonth,
@@ -64,11 +66,16 @@ function Tasks({ day, today, setDay }: DayProps) {
       <Loaded queries={[query]}>
         {() => {
           const tasks = query.data!;
+          const late = overdue(tasks, today);
           return view === "day" ? (
             <div className="grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
               <Agenda day={day} today={today} tasks={tasks} />
               <div className="flex min-w-0 flex-col gap-4">
-                <Overdue today={today} tasks={tasks} />
+                {late.length > 0 && (
+                  <Card>
+                    <OverdueList rows={late} today={today} />
+                  </Card>
+                )}
                 <ComingUp today={today} tasks={tasks} />
                 <Undated today={today} tasks={tasks} />
               </div>
@@ -123,26 +130,21 @@ function Agenda({
   );
 }
 
+/** Em repouso é um campo só; os detalhes aparecem quando há o que detalhar. */
 function QuickAdd({ day }: { day: string }) {
   const { add } = useActions("tasks");
+  const [area, setArea] = useLastArea();
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("");
   const [priority, setPriority] = useState(0);
-  const [area, setArea] = useState("work");
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!title.trim()) return;
-    add({
-      title: title.trim(),
-      time: time || null,
-      priority,
-      area: area as Task["area"],
-      day,
-    });
-    // Área e prioridade ficam: quem anota várias costuma repetir.
+    add({ title: title.trim(), time: time || null, priority, area, day });
     setTitle("");
     setTime("");
+    setPriority(0);
   }
 
   return (
@@ -155,54 +157,29 @@ function QuickAdd({ day }: { day: string }) {
           maxLength={200}
           onChange={(event) => setTitle(event.target.value)}
         />
-        <Input
-          type="time"
-          aria-label="Horário"
-          value={time}
-          className="w-28! shrink-0"
-          onChange={(event) => setTime(event.target.value)}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Chips options={TASK_AREAS} value={area} onChange={setArea} />
-        <Chips options={PRIORITIES} value={priority} onChange={setPriority} />
-      </div>
-      <Button
-        type="submit"
-        variant="primary"
-        className="h-11 w-full"
-        disabled={!title.trim()}
-      >
-        Adicionar tarefa
-      </Button>
-    </form>
-  );
-}
-
-function Overdue({ today, tasks }: { today: string; tasks: Task[] }) {
-  const { edit } = useActions("tasks");
-  const rows = tasks
-    .filter((task) => !task.doneOn && task.day && task.day < today)
-    .sort((a, b) => a.day!.localeCompare(b.day!));
-  if (!rows.length) return null;
-  return (
-    <Card>
-      <CardHeader title="Ficou para trás" meta={rows.length}>
         <Button
-          size="sm"
-          onClick={() =>
-            rows.forEach((task) => void edit(task.id, { day: today }))
-          }
+          type="submit"
+          variant="primary"
+          className="h-11"
+          disabled={!title.trim()}
         >
-          Trazer para hoje
+          Adicionar
         </Button>
-      </CardHeader>
-      <ul>
-        {rows.map((task) => (
-          <TaskRow key={task.id} task={task} day={today} showDay />
-        ))}
-      </ul>
-    </Card>
+      </div>
+      {title && (
+        <div className="flex animate-[fade_.2s] flex-wrap items-center gap-x-5 gap-y-2">
+          <Chips options={TASK_AREAS} value={area} onChange={setArea} />
+          <Chips options={PRIORITIES} value={priority} onChange={setPriority} />
+          <Input
+            type="time"
+            aria-label="Horário"
+            value={time}
+            className="h-9! w-28!"
+            onChange={(event) => setTime(event.target.value)}
+          />
+        </div>
+      )}
+    </form>
   );
 }
 
@@ -235,6 +212,7 @@ function ComingUp({ today, tasks }: { today: string; tasks: Task[] }) {
 
 function Undated({ today, tasks }: { today: string; tasks: Task[] }) {
   const { add } = useActions("tasks");
+  const [area] = useLastArea();
   const [title, setTitle] = useState("");
   const rows = tasks.filter((task) => !task.doneOn && !task.day).sort(byPriority);
   return (
@@ -245,7 +223,7 @@ function Undated({ today, tasks }: { today: string; tasks: Task[] }) {
         onSubmit={(event) => {
           event.preventDefault();
           if (!title.trim()) return;
-          add({ title: title.trim(), area: "personal" });
+          add({ title: title.trim(), area });
           setTitle("");
         }}
       >

@@ -41,7 +41,7 @@ export function Hero({
         progress={progress}
         className="h-32 sm:h-40 lg:order-none lg:h-48"
       />
-      <div className="col-span-2 max-w-sm lg:col-span-1 lg:w-full lg:justify-self-end">
+      <div className="col-span-2 sm:max-w-sm lg:col-span-1 lg:w-full lg:justify-self-end">
         <p className="flex items-baseline gap-2.5">
           <span className="tabular text-[44px] leading-none font-semibold tracking-[-0.02em] sm:text-[52px]">
             {percent(ratio(total))}
@@ -52,7 +52,7 @@ export function Hero({
               : "nada planejado ainda"}
           </span>
         </p>
-        <ul className="mt-3 text-sm">
+        <ul className="mt-3 grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-1">
           {AREAS.map((area) => {
             const part = progress[area.key];
             return (

@@ -1,15 +1,16 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { BellPlus, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { MEAL_SLOTS } from "@/components/editor/config";
 import { useEditor } from "@/components/editor/editor";
 import { ItemRow } from "@/components/item-row";
+import { SlipDialog } from "@/components/slip-dialog";
 import { Button, IconButton } from "@/components/ui/button";
 import { Card, CardHeader, Dot, Empty } from "@/components/ui/card";
 import { CheckRow } from "@/components/ui/check";
 import { RowMenu } from "@/components/ui/menu";
-import { toast } from "@/components/ui/toaster";
 import { useActions, useRows } from "@/lib/client/data";
 import type { useWeek } from "@/lib/client/items";
 import { colorVar } from "@/lib/colors";
@@ -22,6 +23,7 @@ import {
   statusOf,
 } from "@/lib/domain/day";
 import { plural } from "@/lib/format";
+import type { Item } from "@/lib/types";
 
 type Week = ReturnType<typeof useWeek>;
 
@@ -114,7 +116,7 @@ export function Quitting({
   week: Week;
 }) {
   const { data: slips = [] } = useRows("slips");
-  const { add, remove } = useActions("slips");
+  const [slipping, setSlipping] = useState<Item | null>(null);
   const quits = week.items.filter(
     (item) => item.kind === "quit" && isActive(item, day),
   );
@@ -140,24 +142,23 @@ export function Quitting({
               </div>
               <Button
                 size="sm"
-                className="text-alert!"
-                onClick={() => {
-                  const { ids } = add({ itemId: item.id, day });
-                  toast({
-                    title: "Anotado. Amanhã é um dia novo",
-                    action: {
-                      label: "Desfazer",
-                      run: () => void remove(ids[0]),
-                    },
-                  });
-                }}
+                variant="quiet"
+                onClick={() => setSlipping(item)}
               >
-                Recaí
+                Anotar recaída
               </Button>
             </li>
           );
         })}
       </ul>
+      {slipping && (
+        <SlipDialog
+          item={slipping}
+          initialDay={day}
+          today={today}
+          onClose={() => setSlipping(null)}
+        />
+      )}
     </Card>
   );
 }
@@ -197,7 +198,7 @@ export function Care({ day, week }: { day: string; week: Week }) {
   );
 }
 
-export function Upcoming({ day }: { day: string }) {
+export function Upcoming({ day, today }: { day: string; today: string }) {
   const openEditor = useEditor();
   const { data: events = [] } = useRows("events", {
     from: day,
@@ -206,6 +207,14 @@ export function Upcoming({ day }: { day: string }) {
   return (
     <Card>
       <CardHeader title="Próximos 7 dias">
+        <IconButton
+          label="Novo lembrete"
+          icon={BellPlus}
+          size="sm"
+          onClick={() =>
+            openEditor({ resource: "reminders", initial: { day: today } })
+          }
+        />
         <Link href="/calendario" className={linkClass}>
           Calendário
         </Link>
@@ -246,6 +255,7 @@ export function Reminders({ day, today }: { day: string; today: string }) {
     (row) =>
       row.doneOn === day || (!row.doneOn && (!row.day || row.day <= day)),
   );
+  if (!reminders.length) return null;
   return (
     <Card>
       <CardHeader title="Lembretes">
@@ -259,43 +269,36 @@ export function Reminders({ day, today }: { day: string; today: string }) {
           }
         />
       </CardHeader>
-      {reminders.length ? (
-        <ul>
-          {reminders.map((row) => (
-            <CheckRow
-              key={row.id}
-              checked={!!row.doneOn}
-              onChange={() =>
-                void edit(row.id, { doneOn: row.doneOn ? null : day })
-              }
-              title={row.title}
-              detail={row.day && relativeDay(row.day, today)}
-            >
-              <RowMenu
-                label={row.title}
-                items={[
-                  {
-                    label: "Editar",
-                    icon: Pencil,
-                    onSelect: () => openEditor({ resource: "reminders", row }),
-                  },
-                  {
-                    label: "Apagar",
-                    icon: Trash2,
-                    danger: true,
-                    onSelect: () => removeWithUndo(row, "Lembrete apagado"),
-                  },
-                ]}
-              />
-            </CheckRow>
-          ))}
-        </ul>
-      ) : (
-        <Empty>
-          Nada para lembrar. O que você anotar aqui volta todo dia até ser
-          marcado.
-        </Empty>
-      )}
+      <ul>
+        {reminders.map((row) => (
+          <CheckRow
+            key={row.id}
+            checked={!!row.doneOn}
+            onChange={() =>
+              void edit(row.id, { doneOn: row.doneOn ? null : day })
+            }
+            title={row.title}
+            detail={row.day && relativeDay(row.day, today)}
+          >
+            <RowMenu
+              label={row.title}
+              items={[
+                {
+                  label: "Editar",
+                  icon: Pencil,
+                  onSelect: () => openEditor({ resource: "reminders", row }),
+                },
+                {
+                  label: "Apagar",
+                  icon: Trash2,
+                  danger: true,
+                  onSelect: () => removeWithUndo(row, "Lembrete apagado"),
+                },
+              ]}
+            />
+          </CheckRow>
+        ))}
+      </ul>
     </Card>
   );
 }

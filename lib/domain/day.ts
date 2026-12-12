@@ -57,6 +57,7 @@ export const AREAS = [
   { key: "tasks", label: "Tarefas", color: "amber", href: "/tarefas" },
   { key: "care", label: "Cuidados", color: "clay", href: "/cuidados" },
   { key: "training", label: "Treino", color: "slate", href: "/treino" },
+  { key: "trackers", label: "Acompanhar", color: "teal", href: "/" },
 ] as const;
 export type AreaKey = (typeof AREAS)[number]["key"];
 
@@ -83,7 +84,8 @@ export function dayProgress(
   return {
     routine: of("routine"),
     habits: of("habit"),
-    care: of("care", "tracker"),
+    care: of("care"),
+    trackers: of("tracker"),
     tasks: {
       done: dayTasks.filter((task) => isDoneBy(task, day)).length,
       total: dayTasks.length,

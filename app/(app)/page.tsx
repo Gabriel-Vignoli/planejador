@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DateNav, WeekStrip } from "@/components/date-nav";
 import { useEditor } from "@/components/editor/editor";
 import { ItemRow } from "@/components/item-row";
+import { OverdueList, overdue } from "@/components/overdue";
 import { TaskRow, byPriority } from "@/components/task-row";
 import { Hero } from "@/components/today/hero";
 import {
@@ -29,6 +30,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { Bar } from "@/components/ui/progress";
 import { useActions } from "@/lib/client/data";
 import { useWeek } from "@/lib/client/items";
+import { useLastArea } from "@/lib/client/last-area";
 import { useSelectedDay } from "@/lib/client/today";
 import { colorVar } from "@/lib/colors";
 import { addDays, weekTitle } from "@/lib/dates";
@@ -89,25 +91,31 @@ function Today({
         />
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr_1fr]">
+        {/* No celular as colunas empilham: o que pede ação vem primeiro. */}
         <div className="flex min-w-0 flex-col gap-4">
+          <Reminders day={day} today={today} />
           <Routine day={day} week={week} />
-          <TasksOfDay day={day} week={week} value={ratio(progress.tasks)} />
+          <TasksOfDay
+            day={day}
+            today={today}
+            week={week}
+            value={ratio(progress.tasks)}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Habits day={day} week={week} />
+          <Upcoming day={day} today={today} />
           <Care day={day} week={week} />
+          <Quitting day={day} today={today} week={week} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Trackers day={day} week={week} />
+          <MealsOfDay day={day} />
           <TrainingOfDay
             day={day}
             week={week}
             value={ratio(progress.training)}
           />
-          <MealsOfDay day={day} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Habits day={day} week={week} />
-          <Quitting day={day} today={today} week={week} />
-          <Reminders day={day} today={today} />
-          <Upcoming day={day} />
         </div>
       </div>
     </div>
@@ -186,8 +194,15 @@ function Routine({ day, week }: SectionProps) {
   );
 }
 
-function TasksOfDay({ day, week, value }: SectionProps & { value: number }) {
+function TasksOfDay({
+  day,
+  today,
+  week,
+  value,
+}: SectionProps & { today: string; value: number }) {
   const openEditor = useEditor();
+  const [area] = useLastArea();
+  const late = day === today ? overdue(week.tasks, today) : [];
   const tasks = tasksOn(week.tasks, day).sort(byPriority);
   return (
     <Card>
@@ -200,7 +215,7 @@ function TasksOfDay({ day, week, value }: SectionProps & { value: number }) {
           onClick={() =>
             openEditor({
               resource: "tasks",
-              initial: { day, area: "work", priority: 0 },
+              initial: { day, area, priority: 0 },
             })
           }
         />
@@ -227,6 +242,11 @@ function TasksOfDay({ day, week, value }: SectionProps & { value: number }) {
         >
           Nenhuma tarefa para este dia.
         </Empty>
+      )}
+      {late.length > 0 && (
+        <div className="mt-4 border-t border-line pt-4">
+          <OverdueList rows={late} today={today} />
+        </div>
       )}
     </Card>
   );

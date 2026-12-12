@@ -29,6 +29,11 @@ const SHAPES: { d: string; top: number; height: number }[] = [
     top: 16,
     height: 32,
   },
+  {
+    d: "M64 5c0-8 8-13 18-13s18 5 18 13c0 7-8 12-18 12S64 12 64 5Z",
+    top: -8,
+    height: 25,
+  },
 ];
 
 export function Stones({
@@ -39,7 +44,7 @@ export function Stones({
   className?: string;
 }) {
   return (
-    <svg viewBox="0 0 160 204" aria-hidden className={className}>
+    <svg viewBox="0 -12 160 216" aria-hidden className={className}>
       <defs>
         <radialGradient id="stone-light" cx="0.38" cy="0.22" r="0.85">
           <stop offset="0" stopColor="#fff" stopOpacity="0.42" />

@@ -121,7 +121,7 @@ function Water({ log, save }: LogProps) {
               className="h-full flex-1 rounded-[5px] transition-colors duration-200"
               style={{
                 background:
-                  index < water ? "var(--c-slate)" : "var(--well)",
+                  index < water ? "var(--c-slate)" : "var(--stone)",
               }}
             />
           ))}
