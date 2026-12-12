@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
@@ -27,7 +28,11 @@ export function PageSkeleton() {
   );
 }
 
-type QueryState = { data: unknown; error: Error | null };
+type QueryState = {
+  data: unknown;
+  error: Error | null;
+  isPlaceholderData?: boolean;
+};
 
 /** Um único lugar decide entre carregando, erro e a tela pronta. */
 export function Loaded({
@@ -41,7 +46,34 @@ export function Loaded({
   const missing = queries.filter((query) => query.data === undefined);
   const error = missing.find((query) => query.error)?.error;
   if (error) return <LoadError error={error} />;
-  return missing.length ? <PageSkeleton /> : children();
+  if (missing.length) return <PageSkeleton />;
+  return (
+    <Stale when={queries.some((query) => query.isPlaceholderData)}>
+      {children()}
+    </Stale>
+  );
+}
+
+/** Enquanto o período novo não chega, o anterior aparece apagado e não aceita toque. */
+export function Stale({
+  when,
+  children,
+}: {
+  when: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      inert={when}
+      aria-busy={when}
+      className={clsx(
+        "flex flex-col gap-4 transition-opacity duration-150",
+        when && "opacity-45 delay-150",
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function PageTitle({

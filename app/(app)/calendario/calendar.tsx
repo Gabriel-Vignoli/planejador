@@ -58,24 +58,24 @@ function Calendar({ day, today, setDay }: DayProps) {
 
   const entriesOn = (date: string): Entry[] =>
     [
-    ...(events.data ?? [])
-      .filter((event) => event.day === date)
-      .map((event) => ({
-        id: event.id,
-        title: event.title,
-        time: event.time,
-        color: colorVar(event.color),
-        event,
-      })),
-    ...(tasks.data ?? [])
-      .filter((task) => task.day === date)
-      .map((task) => ({
-        id: task.id,
-        title: task.title,
-        time: task.time,
-        color: "var(--line-strong)",
-        done: !!task.doneOn,
-      })),
+      ...(events.data ?? [])
+        .filter((event) => event.day === date)
+        .map((event) => ({
+          id: event.id,
+          title: event.title,
+          time: event.time,
+          color: colorVar(event.color),
+          event,
+        })),
+      ...(tasks.data ?? [])
+        .filter((task) => task.day === date)
+        .map((task) => ({
+          id: task.id,
+          title: task.title,
+          time: task.time,
+          color: "var(--line-strong)",
+          done: !!task.doneOn,
+        })),
     ].sort(
       (a: Entry, b: Entry) =>
         Number(!!a.done) - Number(!!b.done) || byTime(a, b),

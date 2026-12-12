@@ -55,6 +55,10 @@ export async function deleteSession(db: Db, token: string) {
   await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
 }
 
+/** Quem tem IPv6 costuma ter uma rede /64 inteira: ela conta como um endereço só. */
+const addressKey = (ip: string) =>
+  ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+
 /** Hash de uma senha qualquer: mantém o tempo de resposta igual quando o e-mail não existe. */
 let decoy: Promise<string> | undefined;
 
@@ -68,22 +72,26 @@ export async function login(
   const since = new Date(Date.now() - WINDOW_MS);
   await db.delete(loginAttempts).where(lt(loginAttempts.createdAt, since));
   // Por IP, e não por e-mail, para ninguém trancar a conta do dono de fora.
+  // Registra antes de contar: pedidos paralelos enxergam uns aos outros.
+  const key = addressKey(ip);
+  await db.insert(loginAttempts).values({ key });
   const [{ total }] = await db
     .select({ total: count() })
     .from(loginAttempts)
-    .where(eq(loginAttempts.key, ip));
-  if (total >= MAX_ATTEMPTS) return "blocked";
+    .where(eq(loginAttempts.key, key));
+  if (total > MAX_ATTEMPTS) return "blocked";
 
-  // Conta a tentativa antes de conferir, para pedidos paralelos não escaparem do limite.
-  await db.insert(loginAttempts).values({ key: ip });
   const [user] = await db
     .select({ id: users.id, passwordHash: users.passwordHash })
     .from(users)
     .where(eq(users.email, normalized));
   decoy ??= hashPassword("senha-de-comparacao");
-  const ok = await verifyPassword(password, user?.passwordHash ?? (await decoy));
+  const ok = await verifyPassword(
+    password,
+    user?.passwordHash ?? (await decoy),
+  );
   if (!user || !ok) return "invalid";
-  await db.delete(loginAttempts).where(eq(loginAttempts.key, ip));
+  await db.delete(loginAttempts).where(eq(loginAttempts.key, key));
   return createSession(db, user.id);
 }
 
@@ -98,7 +106,8 @@ export async function changePassword(
     .select({ passwordHash: users.passwordHash })
     .from(users)
     .where(eq(users.id, userId));
-  if (!user || !(await verifyPassword(current, user.passwordHash))) return false;
+  if (!user || !(await verifyPassword(current, user.passwordHash)))
+    return false;
   await db
     .update(users)
     .set({ passwordHash: await hashPassword(next) })

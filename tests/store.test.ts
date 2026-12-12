@@ -101,6 +101,20 @@ describe("gravação", () => {
     });
   });
 
+  test("não grava por cima de uma versão mais nova", async () => {
+    const [note] = await create(db, ana, "notes", { title: "v1" });
+    const base = (note.updatedAt as Date).toISOString();
+    const next = { title: "v2", updatedAt: "2026-12-12T10:00:00.123Z" };
+    await update(db, ana, "notes", note.id, next, base);
+    await expect(
+      update(db, ana, "notes", note.id, { title: "velho" }, base),
+    ).rejects.toMatchObject({ status: 409 });
+    await update(db, ana, "notes", note.id, { title: "v3" }, next.updatedAt);
+    await expect(
+      update(db, bia, "notes", note.id, { title: "x" }, next.updatedAt),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
   test.each([
     ["items", { ...habit, weekdays: [0] }],
     ["items", { ...habit, time: "25:00" }],
@@ -145,6 +159,25 @@ describe("login", () => {
       expect(await enter("errada", "ip-2")).toBe("invalid");
     expect(await enter("senha-da-ana-1", "ip-2")).toBe("blocked");
     expect(await enter("senha-da-ana-1", "ip-3")).toHaveProperty("token");
+  });
+
+  test("tentativas paralelas não escapam do limite", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        login(db, "ana@teste.dev", "errada", "ip-4"),
+      ),
+    );
+    expect(results.filter((r) => r === "invalid").length).toBeLessThanOrEqual(
+      8,
+    );
+  });
+
+  test("endereços da mesma rede IPv6 contam juntos", async () => {
+    for (let i = 0; i < 8; i++)
+      await login(db, "ana@teste.dev", "errada", `2001:db8:1:2::${i}`);
+    expect(
+      await login(db, "ana@teste.dev", "senha-da-ana-1", "2001:db8:1:2:9::1"),
+    ).toBe("blocked");
   });
 
   test("trocar a senha derruba as outras sessões", async () => {

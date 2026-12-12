@@ -434,7 +434,10 @@ function QuitCard({
       {recent.length > 0 && (
         <ul aria-label="Últimas recaídas" className="mt-2 text-[13px]">
           {recent.map((slip) => (
-            <li key={slip.id} className="flex min-h-11 items-center gap-2 text-ink-3">
+            <li
+              key={slip.id}
+              className="flex min-h-11 items-center gap-2 text-ink-3"
+            >
               <span className="min-w-0 flex-1 truncate">
                 {relativeDay(slip.day, today)}
                 {slip.note && `: ${slip.note}`}

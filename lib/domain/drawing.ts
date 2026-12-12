@@ -3,6 +3,8 @@ import type { Stroke } from "@/lib/db/schema";
 
 /** O papel tem sempre 1000 de largura; a altura acompanha a tela. */
 export const PAPER_WIDTH = 1000;
+/** Teto de traços por página, conferido aqui e na API. */
+export const MAX_STROKES = 3000;
 
 const round = (value: number) => Math.round(value * 10) / 10;
 

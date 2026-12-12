@@ -79,7 +79,9 @@ function Money({ day, today, setDay }: DayProps) {
         isToday={isToday}
         onToday={() => setDay(today)}
         onStep={(step) =>
-          setDay(view === "month" ? addMonths(day, step) : addDays(day, step * 7))
+          setDay(
+            view === "month" ? addMonths(day, step) : addDays(day, step * 7),
+          )
         }
       >
         <Segmented
@@ -97,7 +99,9 @@ function Money({ day, today, setDay }: DayProps) {
           // A semana pode cair em dois meses: junta as contas dos dois.
           const months = [...new Set([startOfMonth(from), startOfMonth(to)])];
           const due = months
-            .flatMap((first) => billsInMonth(bills.data!, payments.data!, first))
+            .flatMap((first) =>
+              billsInMonth(bills.data!, payments.data!, first),
+            )
             .filter((row) => row.due >= from && row.due <= to);
           return (
             <>
@@ -168,7 +172,11 @@ function Summary({
     display: money(row.cents),
   }));
   const stats = [
-    { label: "Entradas", value: sum.income, note: `${money(sum.received)} recebido` },
+    {
+      label: "Entradas",
+      value: sum.income,
+      note: `${money(sum.received)} recebido`,
+    },
     { label: "Contas", value: sum.billed, note: `${money(sum.paid)} pago` },
     {
       label: "Gastos",
@@ -239,7 +247,9 @@ function Spending({
   const addCategory = useActions("categories").add;
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [day, setDay] = useState(initialDay);
+  // Vazio segue o dia de hoje, inclusive depois da meia-noite com a tela aberta.
+  const [chosenDay, setDay] = useState<string | null>(null);
+  const day = chosenDay ?? initialDay;
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const rows = [...expenses].sort(
@@ -255,7 +265,12 @@ function Spending({
     if (!amountCents || amountCents < 0)
       return toast({ title: "Use um valor como 35,90", tone: "error" });
     if (!day) return toast({ title: "Escolha o dia", tone: "error" });
-    add({ amountCents, description: description.trim() || null, day, categoryId });
+    add({
+      amountCents,
+      description: description.trim() || null,
+      day,
+      categoryId,
+    });
     setAmount("");
     setDescription("");
   }
@@ -307,7 +322,13 @@ function Spending({
             </div>
             {!categories.length && (
               <Suggestions
-                options={["Mercado", "Transporte", "Lazer", "Estudos", "Roupas"]}
+                options={[
+                  "Mercado",
+                  "Transporte",
+                  "Lazer",
+                  "Estudos",
+                  "Roupas",
+                ]}
                 onPick={(name) => {
                   const { ids } = addCategory({ name, color: nextColor([]) });
                   setCategoryId(ids[0]);
@@ -765,7 +786,9 @@ function Goals({ today }: { today: string }) {
                 >
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 break-words">{goal.name}</span>
-                    <span className="tabular font-medium">{percent(value)}</span>
+                    <span className="tabular font-medium">
+                      {percent(value)}
+                    </span>
                   </span>
                   <span className="my-2 block">
                     <Bar

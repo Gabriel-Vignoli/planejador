@@ -6,7 +6,10 @@ type Props = { params: Promise<{ resource: string; id: string }> };
 export function PATCH(request: Request, { params }: Props) {
   return handle(request, async ({ db, user }) => {
     const { resource, id } = await params;
-    return json(await update(db, user.id, resource, id, await request.json()));
+    const base = new URL(request.url).searchParams.get("base");
+    return json(
+      await update(db, user.id, resource, id, await request.json(), base),
+    );
   });
 }
 

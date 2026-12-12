@@ -203,6 +203,7 @@ function Password() {
 }
 
 function Account({ email }: { email: string }) {
+  const client = useQueryClient();
   return (
     <Card>
       <CardHeader title="Conta" />
@@ -212,7 +213,10 @@ function Account({ email }: { email: string }) {
           icon={LogOut}
           onClick={() =>
             send("/api/logout", "POST").then(
-              () => window.location.assign("/entrar"),
+              () => {
+                client.clear();
+                window.location.replace("/entrar");
+              },
               (problem: Error) =>
                 toast({ title: problem.message, tone: "error" }),
             )

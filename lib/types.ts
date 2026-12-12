@@ -9,9 +9,7 @@ type Wire<T> = {
 export type Rows = {
   [K in ResourceName]: Wire<(typeof schema)[K]["$inferSelect"]>;
 };
-export type Draft<K extends ResourceName> = Partial<
-  Omit<Rows[K], "createdAt">
->;
+export type Draft<K extends ResourceName> = Partial<Omit<Rows[K], "createdAt">>;
 
 export type Item = Rows["items"];
 export type Check = Rows["checks"];

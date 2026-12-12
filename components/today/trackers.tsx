@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { useEditor } from "@/components/editor/editor";
@@ -31,7 +32,7 @@ export function Trackers({
 }) {
   const openEditor = useEditor();
   const { add } = useActions("items");
-  const { log, save } = useDayLog(day);
+  const { log, ready, save } = useDayLog(day);
   const trackers = week.items.filter((item) => item.kind === "tracker");
   const scheduled = trackers.filter((item) => isScheduled(item, day));
   const { done, total } = itemProgress(trackers, week.checks, day);
@@ -70,7 +71,14 @@ export function Trackers({
           />
         )
       )}
-      <div className="mt-4 flex flex-col gap-5 border-t border-line pt-4">
+      <div
+        inert={!ready}
+        aria-busy={!ready}
+        className={clsx(
+          "mt-4 flex flex-col gap-5 border-t border-line pt-4 transition-opacity",
+          !ready && "opacity-45",
+        )}
+      >
         <Water log={log} save={save} />
         <Scale
           label="Humor"
@@ -120,8 +128,7 @@ function Water({ log, save }: LogProps) {
               key={index}
               className="h-full flex-1 rounded-[5px] transition-colors duration-200"
               style={{
-                background:
-                  index < water ? "var(--c-slate)" : "var(--stone)",
+                background: index < water ? "var(--c-slate)" : "var(--stone)",
               }}
             />
           ))}

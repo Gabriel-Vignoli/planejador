@@ -49,7 +49,12 @@ export function LoginForm() {
           aria-describedby={error ? "password-error" : undefined}
         />
       </Field>
-      <Button type="submit" variant="primary" disabled={busy} className="mt-1 h-11">
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={busy}
+        className="mt-1 h-11"
+      >
         {busy ? "Entrando" : "Entrar"}
       </Button>
     </form>

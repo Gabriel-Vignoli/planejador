@@ -51,7 +51,9 @@ function Tasks({ day, today, setDay }: DayProps) {
         unit={view === "day" ? "dia" : "semana"}
         isToday={day === today}
         onToday={() => setDay(today)}
-        onStep={(step) => setDay(addDays(day, view === "day" ? step : step * 7))}
+        onStep={(step) =>
+          setDay(addDays(day, view === "day" ? step : step * 7))
+        }
       >
         <Segmented
           label="Período"
@@ -214,7 +216,9 @@ function Undated({ today, tasks }: { today: string; tasks: Task[] }) {
   const { add } = useActions("tasks");
   const [area] = useLastArea();
   const [title, setTitle] = useState("");
-  const rows = tasks.filter((task) => !task.doneOn && !task.day).sort(byPriority);
+  const rows = tasks
+    .filter((task) => !task.doneOn && !task.day)
+    .sort(byPriority);
   return (
     <Card>
       <CardHeader title="Sem data" meta={rows.length ? rows.length : null} />

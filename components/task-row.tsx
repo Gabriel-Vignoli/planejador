@@ -63,7 +63,9 @@ export function TaskRow({
       detail={
         <>
           {details.join(" · ")}
-          {task.note && <p className="mt-0.5 whitespace-pre-line">{task.note}</p>}
+          {task.note && (
+            <p className="mt-0.5 whitespace-pre-line">{task.note}</p>
+          )}
         </>
       }
     >

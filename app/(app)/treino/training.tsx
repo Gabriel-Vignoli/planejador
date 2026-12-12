@@ -306,11 +306,7 @@ function WorkoutEntry({
     <>
       <WorkoutRow workout={workout}>
         <div className="mt-2">
-          <Button
-            size="sm"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
+          <Button size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
             {own.length
               ? plural(own.length, "exercício", "exercícios")
               : "Exercícios"}
@@ -409,7 +405,10 @@ function Exercises({
                     {row.name}
                     {last && (
                       <span className="block text-[13px] text-ink-3">
-                        Em {dayMonthShort(workouts.find((w) => w.id === last.workoutId)!.day)}
+                        Em{" "}
+                        {dayMonthShort(
+                          workouts.find((w) => w.id === last.workoutId)!.day,
+                        )}
                         : {exerciseText(last)}
                       </span>
                     )}
@@ -609,7 +608,11 @@ function Types({ types }: { types: Rows["workoutTypes"][] }) {
           Crie os tipos de treino que você faz.
         </Empty>
       )}
-      <Dialog open={open} onClose={() => setOpen(false)} title="Tipos de treino">
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Tipos de treino"
+      >
         <ul className="divide-y divide-line">
           {types.map((type) => (
             <li key={type.id} className="flex items-center gap-2.5 py-2">

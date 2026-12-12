@@ -2,6 +2,7 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { COLOR_NAMES } from "@/lib/colors";
 import * as s from "@/lib/db/schema";
+import { MAX_STROKES } from "@/lib/domain/drawing";
 
 // Lista fechada do que a API aceita ler e gravar. Nenhum esquema tem default:
 // no PATCH, um default viraria uma alteração que ninguém pediu.
@@ -227,7 +228,7 @@ export const resources = {
               .max(5000),
           }),
         )
-        .max(2000)
+        .max(MAX_STROKES)
         .optional(),
       updatedAt: z.iso
         .datetime()
