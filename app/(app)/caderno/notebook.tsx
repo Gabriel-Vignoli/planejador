@@ -23,13 +23,17 @@ export function NotebookPage() {
   const query = useRows("notes");
   const { add, remove } = useActions("notes");
   const [chosen, setChosen] = useState<string | null>(null);
+  // Página recém-criada, que ainda pode não ter chegado à lista.
+  const [created, setCreated] = useState<string | null>(null);
   // No celular a lista e a página aberta ocupam a tela uma de cada vez.
   const [reading, setReading] = useState(false);
   const [deleting, setDeleting] = useState<Rows["notes"] | null>(null);
 
   function create() {
-    const { ids } = add({ updatedAt: new Date().toISOString() });
+    const { ids, saved } = add({ updatedAt: new Date().toISOString() });
     setChosen(ids[0]);
+    setCreated(ids[0]);
+    void saved.then((ok) => !ok && setCreated(null));
     setReading(true);
   }
 
@@ -39,7 +43,10 @@ export function NotebookPage() {
         const notes = [...query.data!].sort((a, b) =>
           b.updatedAt.localeCompare(a.updatedAt),
         );
-        const note = notes.find((row) => row.id === chosen) ?? notes[0];
+        const found = notes.find((row) => row.id === chosen);
+        // Mostrar outra página neste intervalo faria o texto novo cair nela.
+        const arriving = !found && chosen !== null && chosen === created;
+        const note = found ?? (arriving ? undefined : notes[0]);
         return (
           <div className="grid items-start gap-4 lg:grid-cols-[17rem_1fr]">
             <h1 className="sr-only">Caderno</h1>
@@ -53,7 +60,9 @@ export function NotebookPage() {
                 setReading(true);
               }}
             />
-            {note ? (
+            {arriving ? (
+              <Skeleton className="h-[70dvh]" />
+            ) : note ? (
               <div className={clsx("min-w-0", !reading && "hidden lg:block")}>
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <Button

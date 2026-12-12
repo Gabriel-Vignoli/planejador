@@ -246,7 +246,11 @@ test("sair da página do caderno logo depois de escrever não perde texto", asyn
   await expect(page.getByRole("heading", { name: "Minhas regras" })).toBeVisible();
   await saved(page);
   await page.goto("/caderno");
-  await expect(page.getByText("Anotação rápida").first()).toBeVisible();
+  // A página nova guarda o texto, e as que já existiam ficam como estavam.
+  for (const title of ["Anotação rápida", "Plano do mês", "Ideias de projeto"])
+    await expect(
+      page.getByRole("button", { name: new RegExp(`^${title}`) }),
+    ).toHaveCount(1);
 });
 
 test("evento aparece no calendário e em Hoje", async ({ page }) => {
