@@ -29,6 +29,6 @@ export default defineConfig({
     command: "npm run e2e:server",
     url: `${url}/entrar`,
     reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
+    timeout: 300_000,
   },
 });

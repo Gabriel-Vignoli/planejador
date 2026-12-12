@@ -50,6 +50,14 @@ central: abrir de manhã, ver o dia inteiro numa tela e marcar o que foi feito.
 - Gravações exigem a mesma origem, além do `SameSite`.
 - Trocar a senha derruba as outras sessões.
 
+## Assistentes (MCP)
+
+- `POST /api/mcp` fala o Model Context Protocol. Entra só com uma chave criada em Ajustes,
+  que pode ser de leitura ou de leitura e escrita; no banco fica apenas o hash.
+- As ferramentas estão em `lib/mcp/tools.ts` e passam por `lib/store.ts`, com a mesma
+  validação e o mesmo filtro de dono das telas. Nenhuma apaga registros nem lê o Caderno.
+- O servidor calcula "hoje" em `America/Sao_Paulo` (`PLANEJADOR_TIME_ZONE` muda isso).
+
 ## Publicação
 
 - Push na `main` publica na Vercel. `DATABASE_URL` existe só no ambiente de produção; as
