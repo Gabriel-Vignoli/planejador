@@ -56,6 +56,23 @@ export const loginAttempts = pgTable(
   (t) => [index("login_attempts_key_idx").on(t.key, t.createdAt)],
 );
 
+/** Chaves para assistentes entrarem pelo MCP. Só o hash fica guardado. */
+export const apiKeys = pgTable(
+  "api_keys",
+  {
+    id: id(),
+    userId: owner(),
+    name: text("name").notNull(),
+    keyHash: text("key_hash").notNull().unique(),
+    /** Últimos caracteres, para reconhecer a chave na lista. */
+    hint: text("hint").notNull(),
+    canWrite: boolean("can_write").notNull().default(false),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("api_keys_user_idx").on(t.userId)],
+);
+
 export const groups = pgTable(
   "groups",
   {

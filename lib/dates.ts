@@ -9,6 +9,15 @@ export function localDay(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** Dia de agora noutro fuso, para o servidor, que roda em UTC. */
+export const dayIn = (timeZone: string, now = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+
 export const isDay = (value: string | null | undefined): value is string =>
   !!value &&
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&

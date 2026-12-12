@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, LogOut } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Assistants } from "./assistants";
 import { EndedItems } from "@/components/ended-items";
 import { Loaded, PageTitle } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export function SettingsPage() {
               today={today}
               kinds={["routine", "tracker", "care", "habit", "quit"]}
             />
+            <Assistants />
             <Account email={me.data!.email} />
           </>
         )}
