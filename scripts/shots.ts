@@ -29,8 +29,8 @@ page.on("console", (message) => {
 page.on("pageerror", (error) => console.log("erro:", error.message));
 await page.goto("/entrar");
 await page.waitForLoadState("networkidle");
-await page.fill("#email", "dev@planejador.local");
-await page.fill("#password", "planejador-dev");
+await page.fill("#email", process.env.SHOTS_EMAIL ?? "dev@planejador.local");
+await page.fill("#password", process.env.PLANEJADOR_PASSWORD ?? "planejador-dev");
 await page.click("button[type=submit]");
 await page.waitForURL((url) => url.pathname === "/");
 for (const tab of positionals.length ? positionals : ["hoje"]) {

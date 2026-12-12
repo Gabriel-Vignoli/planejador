@@ -3,6 +3,21 @@
 Um planejador pessoal: hábitos para construir e para largar, rotina do dia, tarefas,
 calendário, comida, cuidados, treino, dinheiro, caderno e regras, num lugar só.
 
+No ar em https://planejador-omega.vercel.app (uso pessoal, sem cadastro público).
+
+![Tela Hoje](docs/img/hoje.webp)
+
+<details>
+<summary>Mais telas</summary>
+
+![Dinheiro](docs/img/dinheiro.webp)
+![Treino](docs/img/treino.webp)
+![Hoje no tema escuro](docs/img/hoje-dark.webp)
+
+</details>
+
+Os dados das imagens são fictícios.
+
 Next.js 16, React 19, TypeScript, Tailwind CSS 4, Drizzle, Postgres (Neon) e Vercel.
 
 ## Rodar no computador

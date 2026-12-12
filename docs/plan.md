@@ -30,6 +30,8 @@ central: abrir de manhã, ver o dia inteiro numa tela e marcar o que foi feito.
   otimista, em fila: a tela muda na hora e volta atrás se o servidor recusar.
 - `components/editor/config.ts` descreve os formulários. Um campo novo é uma linha ali,
   uma no esquema do banco e uma na validação.
+- `lib/client/note-saver.ts` cuida do caderno: guarda o rascunho fora da tela, tenta de
+  novo quando falha e pergunta quando a página mudou em outro aparelho.
 - As contas (progresso do dia, sequências, dias sem recaída, sobra do mês) são funções
   puras em `lib/domain`, com testes.
 
@@ -47,3 +49,14 @@ central: abrir de manhã, ver o dia inteiro numa tela e marcar o que foi feito.
 - Oito tentativas de login por IP a cada 15 minutos.
 - Gravações exigem a mesma origem, além do `SameSite`.
 - Trocar a senha derruba as outras sessões.
+
+## Publicação
+
+- Push na `main` publica na Vercel. `DATABASE_URL` existe só no ambiente de produção; as
+  prévias sobem sem banco, de propósito.
+- Migração: `ENV_FILE=.env.neon.local npm run db:migrate`, antes do push que depende dela.
+
+## Ideias para depois
+
+- Lembretes por notificação no celular.
+- Guardar o desenho do caderno por partes, se as páginas ficarem muito grandes.
