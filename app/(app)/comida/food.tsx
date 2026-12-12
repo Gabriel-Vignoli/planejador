@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { DateNav } from "@/components/date-nav";
 import { MEAL_SLOTS } from "@/components/editor/config";
 import { useEditor } from "@/components/editor/editor";
@@ -92,7 +92,10 @@ function Meals({ day, today, setDay }: DayProps) {
       <div className="mt-4">
         <Loaded queries={[query]}>
           {() => (
-            <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
+            <div
+              key={week[0]}
+              className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto p-0.5 px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0.5 md:grid-cols-4 xl:grid-cols-7"
+            >
               {week.map((date) => (
                 <MealDay
                   key={date}
@@ -120,11 +123,16 @@ function MealDay({
 }) {
   const openEditor = useEditor();
   const { edit } = useActions("meals");
+  // No celular os dias rolam para o lado: abre já no de hoje.
+  const showToday = useCallback((node: HTMLElement | null) => {
+    if (node?.parentElement) node.parentElement.scrollLeft = node.offsetLeft - 16;
+  }, []);
   return (
     <section
+      ref={day === today ? showToday : undefined}
       aria-label={weekdayName(day)}
       className={clsx(
-        "min-w-0 rounded-2xl bg-well p-2",
+        "w-[78%] shrink-0 snap-start rounded-2xl bg-well p-2 sm:w-auto sm:min-w-0",
         day === today && "outline-2 outline-ink",
       )}
     >
