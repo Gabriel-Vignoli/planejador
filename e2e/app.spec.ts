@@ -351,6 +351,54 @@ test("Esc no campo de criar categoria não fecha o formulário", async ({
   await expect(dialog).toBeVisible();
 });
 
+test("chave criada em Ajustes abre o MCP, e apagada fecha", async ({
+  page,
+  playwright,
+}) => {
+  await page.goto("/ajustes");
+  await page.getByRole("button", { name: "Chave", exact: true }).click();
+  await page.getByLabel("Para quem é").fill("OpenBot");
+  await page.getByRole("button", { name: "Criar chave" }).click();
+  const key = await page.getByLabel("Chave", { exact: true }).textContent();
+  await page.getByRole("button", { name: "Já guardei" }).click();
+
+  const bot = await playwright.request.newContext({
+    baseURL: "http://localhost:3210",
+    storageState: { cookies: [], origins: [] },
+  });
+  const ask = (authorization?: string) =>
+    bot.post("/api/mcp", {
+      headers: {
+        Accept: "application/json, text/event-stream",
+        ...(authorization && { Authorization: authorization }),
+      },
+      data: {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "ver_dia", arguments: {} },
+      },
+    });
+  expect((await ask()).status()).toBe(401);
+  const answer = await ask(`Bearer ${key}`);
+  expect(answer.status()).toBe(200);
+  expect(await answer.text()).toContain("Separar as coisas");
+  // O cookie de quem está logado não vale como chave.
+  const withCookie = await page.request.post("/api/mcp", { data: {} });
+  expect(withCookie.status()).toBe(401);
+  // A descoberta de login não pode cair na tela de entrar.
+  const wellKnown = await bot.get("/.well-known/oauth-protected-resource");
+  expect(wellKnown.status()).toBe(404);
+
+  await page.reload();
+  await expect(page.getByText(/Vê e anota\. Usada por último: hoje/)).toBeVisible();
+  await page.getByRole("button", { name: "Apagar", exact: true }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Apagar" }).click();
+  await expect(page.getByText("Nenhuma chave criada")).toBeVisible();
+  expect((await ask(`Bearer ${key}`)).status()).toBe(401);
+  await bot.dispose();
+});
+
 test("evento aparece no calendário e em Hoje", async ({ page }) => {
   await page.goto("/calendario");
   await page.getByRole("button", { name: "Evento", exact: true }).click();
