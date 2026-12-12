@@ -46,4 +46,7 @@ Entre com `dev@planejador.local` e a senha `planejador-dev`, que só existem no 
 
 Não há cadastro público: a conta nasce pelo comando `user:create`.
 
+Assistentes podem usar o planejador por MCP, com uma chave criada em Ajustes. Há cinco Bots prontos
+para o OpenBot em [openbot/](openbot/README.md).
+
 A arquitetura e as decisões estão em [docs/plan.md](docs/plan.md).
