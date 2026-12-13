@@ -200,6 +200,8 @@ test("exercício novo lembra a última carga", async ({ page }) => {
   await expect(dialog.getByText("Use um número de 0 a 1440")).toBeVisible();
   await dialog.getByLabel("Duração (min)").fill("45");
   await dialog.getByRole("button", { name: "Adicionar" }).click();
+  // O treino novo é o último da semana; antes de ele aparecer, o último é outro.
+  await expect(page.getByText("Treino de teste")).toBeVisible();
   await page.getByRole("button", { name: "Exercícios" }).last().click();
   await page
     .getByLabel("Novo exercício em Treino de teste")
