@@ -27,6 +27,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { Logo } from "@/components/logo";
 import { IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { flushNotes, hasUnsavedNotes } from "@/lib/client/note-saver";
@@ -63,6 +64,7 @@ export function Shell({ children }: { children: ReactNode }) {
         Pular para o conteúdo
       </a>
       <TopNav />
+      <PhoneBrand />
       <main
         id="conteudo"
         className="mx-auto max-w-[1240px] px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pt-2 lg:pb-16"
@@ -85,11 +87,34 @@ function useFreshOnRestore() {
   }, []);
 }
 
+/** No celular não há barra no topo: a marca aparece só na tela Hoje. */
+function PhoneBrand() {
+  if (usePathname() !== "/") return null;
+  return (
+    <div className="flex items-center gap-2.5 px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-7 lg:hidden">
+      <Logo className="size-7" />
+      <span className="text-xl leading-none font-semibold tracking-[-0.03em]">
+        pedradia
+      </span>
+    </div>
+  );
+}
+
 function TopNav() {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-20 hidden bg-bench/90 backdrop-blur-sm lg:block">
       <div className="mx-auto flex max-w-[1240px] items-center gap-3 px-6 py-4">
+        <Link
+          href="/"
+          aria-label="Pedradia"
+          className="flex h-11 shrink-0 items-center gap-2.5 rounded-xl pr-2"
+        >
+          <Logo className="size-8" />
+          <span className="text-[22px] leading-none font-semibold tracking-[-0.03em] max-xl:hidden">
+            pedradia
+          </span>
+        </Link>
         <nav
           aria-label="Principal"
           className="min-w-0 overflow-x-auto rounded-full bg-sheet p-1 [scrollbar-width:none]"
