@@ -138,13 +138,16 @@ await add("slips", [
   { itemId: quits[0].id, day: addDays(today, -6) },
 ]);
 
-// Marcações variadas, mas sempre iguais a cada execução.
+// Marcações variadas, mas sempre iguais a cada execução. O dia de hoje usa uma posição
+// fixa: os testes contam com os mesmos itens marcados em qualquer dia da semana.
+const TODAY_POSITION = 40;
 const checks = [];
 for (const [index, item] of [...items, ...habits, ...others].entries())
   for (let day = start, n = 0; day <= today; day = addDays(day, 1), n++)
     if (
       (item.weekdays as number[]).includes(weekday(day)) &&
-      (n * 7 + index * 5) % 11 > (day === today ? 6 : 2)
+      ((day === today ? TODAY_POSITION : n) * 7 + index * 5) % 11 >
+        (day === today ? 6 : 2)
     )
       checks.push({ itemId: item.id, day, status: "done" });
 for (let i = 0; i < checks.length; i += 300)
