@@ -7,6 +7,9 @@
  */
 :root {
   color-scheme: light;
+  --brand: #2f6a3a;
+  --on-brand: #f6f5f2;
+  --brand-day: #f2a541;
   --bench: #e9e7e3;
   --sheet: #f6f5f2;
   --paper: #ffffff;
@@ -36,6 +39,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --brand: #23502c;
     --bench: #141312;
     --sheet: #1d1c1a;
     --paper: #282623;
@@ -65,6 +69,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --brand: #23502c;
   --bench: #141312;
   --sheet: #1d1c1a;
   --paper: #282623;
@@ -96,6 +101,8 @@
 }
 
 @theme inline {
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --color-bench: var(--bench);
   --color-sheet: var(--sheet);
   --color-paper: var(--paper);
@@ -146,6 +153,28 @@
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator {
     opacity: 0.5;
+  }
+}
+
+/* O navegador pinta de azul o campo preenchido sozinho; aqui ele segue o tema. */
+input:autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: inset 0 0 0 100px var(--paper);
+}
+
+/* Entrada da marca: as duas peças correm uma para a outra e se encaixam. */
+.logo-stone {
+  animation: logo-settle 900ms var(--ease-settle) both;
+  --from: translate(-14px, -34px);
+}
+.logo-day {
+  animation: logo-settle 900ms var(--ease-settle) both;
+  --from: translate(14px, 34px);
+}
+@keyframes logo-settle {
+  from {
+    transform: var(--from);
   }
 }
 

@@ -6,11 +6,11 @@ import "./globals.css";
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 
 export const metadata: Metadata = {
-  title: { default: "Planejador", template: "%s · Planejador" },
+  title: { default: "Pedradia", template: "%s · Pedradia" },
   description: "Hábitos, rotina, comida, treino e dinheiro num lugar só",
   appleWebApp: {
     capable: true,
-    title: "Planejador",
+    title: "Pedradia",
     statusBarStyle: "default",
   },
 };

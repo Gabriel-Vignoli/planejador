@@ -1,4 +1,4 @@
-# Planejador
+# Pedradia
 
 Um planejador pessoal: hábitos para construir e para largar, rotina do dia, tarefas,
 calendário, comida, cuidados, treino, dinheiro, caderno e regras, num lugar só.
