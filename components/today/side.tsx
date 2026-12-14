@@ -338,7 +338,7 @@ export function MealsOfDay({ day }: { day: string }) {
                 </button>
               </li>
             );
-          return planned.map((meal) => (
+          const rows = planned.map((meal) => (
             <CheckRow
               key={meal.id}
               checked={meal.eaten}
@@ -355,6 +355,25 @@ export function MealsOfDay({ day }: { day: string }) {
               />
             </CheckRow>
           ));
+          if (slot.value !== "snack") return rows;
+          return [
+            ...rows,
+            <li key="more">
+              <button
+                type="button"
+                onClick={() =>
+                  openEditor({
+                    resource: "meals",
+                    initial: { day, slot: slot.value },
+                  })
+                }
+                className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center justify-between rounded-xl px-2 text-left text-ink-3 hover:bg-paper hover:text-ink"
+              >
+                Outro lanche
+                <span className="text-[13px]">Planejar</span>
+              </button>
+            </li>,
+          ];
         })}
       </ul>
     </Card>

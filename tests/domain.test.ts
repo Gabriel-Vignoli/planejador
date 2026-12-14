@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as dates from "@/lib/dates";
+import { batches, copiesTo } from "@/lib/domain/copy";
 import {
   cleanDays,
   dayProgress,
@@ -263,5 +264,43 @@ describe("treino", () => {
       weightGrams: index * 1000,
     })) as Rows["exercises"][];
     expect(lastLoad("Supino", rows[3], rows, exercises)?.workoutId).toBe("b");
+  });
+});
+
+describe("copiar para outros dias", () => {
+  const row = (id: string, day: string, title: string) => ({ id, day, title });
+  const same = (a: { title: string }, b: { title: string }) =>
+    a.title === b.title;
+  const banana = row("1", "2026-12-14", "Banana");
+  const bread = row("2", "2026-12-14", "Pão");
+
+  test("cada registro vai para cada dia, na ordem", () => {
+    expect(
+      copiesTo([banana, bread], ["2026-12-15", "2026-12-16"], [], same).map(
+        (copy) => `${copy.day} ${copy.from.title}`,
+      ),
+    ).toEqual([
+      "2026-12-15 Banana",
+      "2026-12-15 Pão",
+      "2026-12-16 Banana",
+      "2026-12-16 Pão",
+    ]);
+  });
+  test("não repete o que o dia já tem, e mantém o que é diferente", () => {
+    const existing = [banana, bread, row("3", "2026-12-15", "Banana")];
+    expect(copiesTo([banana, bread], ["2026-12-15"], existing, same)).toEqual([
+      { day: "2026-12-15", from: bread },
+    ]);
+  });
+  test("iguais marcados em dias diferentes entram uma vez só", () => {
+    const other = row("4", "2026-12-15", "Banana");
+    expect(copiesTo([banana, other], ["2026-12-16"], [], same)).toHaveLength(1);
+  });
+  test("divide o que passa do limite da API", () => {
+    const sizes = batches(Array.from({ length: 650 }, (_, i) => i)).map(
+      (batch) => batch.length,
+    );
+    expect(sizes).toEqual([300, 300, 50]);
+    expect(batches([])).toEqual([]);
   });
 });
