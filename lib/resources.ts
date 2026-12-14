@@ -157,7 +157,7 @@ export const resources = {
       eaten: z.boolean().optional(),
     }),
     range: [s.meals.day],
-    order: [s.meals.day, s.meals.createdAt],
+    order: [s.meals.day, s.meals.createdAt, s.meals.id],
   },
   groups: {
     table: s.groups,
@@ -196,7 +196,12 @@ export const resources = {
     }),
     range: [s.workouts.day],
     refs: { typeId: s.workoutTypes },
-    order: [s.workouts.day, s.workouts.time, s.workouts.createdAt],
+    order: [
+      s.workouts.day,
+      s.workouts.time,
+      s.workouts.createdAt,
+      s.workouts.id,
+    ],
   },
   exercises: {
     table: s.exercises,

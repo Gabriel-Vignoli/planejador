@@ -2,7 +2,14 @@
 
 import clsx from "clsx";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
-import { useCallback, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useState, type FormEvent } from "react";
+import {
+  CopyDialog,
+  SelectButton,
+  SelectionBar,
+  useCopy,
+  type CopyState,
+} from "@/components/copy-days";
 import { DateNav } from "@/components/date-nav";
 import { MEAL_SLOTS } from "@/components/editor/config";
 import { useEditor } from "@/components/editor/editor";
@@ -22,9 +29,11 @@ import {
   weekOf,
   weekTitle,
 } from "@/lib/dates";
+import { batches, copiesTo, orderedIds } from "@/lib/domain/copy";
 import { plural } from "@/lib/format";
 import type { Rows } from "@/lib/types";
 
+type Meal = Rows["meals"];
 type DayProps = { day: string; today: string; setDay: (day: string) => void };
 
 export function FoodPage() {
@@ -43,8 +52,15 @@ export function FoodPage() {
 
 function Meals({ day, today, setDay }: DayProps) {
   const week = weekOf(day);
-  const query = useRows("meals", { from: addDays(week[0], -7), to: week[6] });
+  // A semana anterior serve para copiar dela; a seguinte, para copiar nela.
+  const query = useRows("meals", {
+    from: addDays(week[0], -7),
+    to: addDays(week[6], 7),
+  });
   const { add, remove } = useActions("meals");
+  const copy = useCopy<Meal>();
+  const ofWeek = query.data?.filter((meal) => week.includes(meal.day)) ?? [];
+  const marked = ofWeek.filter(copy.isMarked);
 
   // No celular os dias rolam para o lado: abre já no dia escolhido.
   const showDay = useCallback(
@@ -59,7 +75,7 @@ function Meals({ day, today, setDay }: DayProps) {
     [day],
   );
 
-  function copyLastWeek(meals: Rows["meals"][]) {
+  function copyLastWeek(meals: Meal[]) {
     const free = (date: string, slot: string) =>
       !meals.some((meal) => meal.day === date && meal.slot === slot);
     const copies = meals
@@ -71,8 +87,30 @@ function Meals({ day, today, setDay }: DayProps) {
         note,
       }))
       .filter((meal) => free(meal.day, meal.slot));
-    if (!copies.length) return;
-    const { ids } = add(copies);
+    if (copies.length) save(copies);
+  }
+
+  function copyTo(days: string[]) {
+    const copies = copiesTo(
+      copy.copying!,
+      days,
+      query.data!,
+      (a, b) => a.slot === b.slot && a.title === b.title && a.note === b.note,
+    ).map(({ day, from: { slot, title, note } }) => ({
+      day,
+      slot,
+      title,
+      note,
+    }));
+    copy.finish();
+    if (copies.length) save(copies);
+    else toast({ title: "Esses dias já têm essas refeições" });
+  }
+
+  function save(copies: Pick<Meal, "day" | "slot" | "title" | "note">[]) {
+    const ids = orderedIds(copies.length);
+    const rows = copies.map((meal, i) => ({ ...meal, id: ids[i] }));
+    batches(rows).forEach((batch) => add(batch));
     toast({
       title: `${plural(ids.length, "refeição copiada", "refeições copiadas")}`,
       action: {
@@ -101,6 +139,9 @@ function Meals({ day, today, setDay }: DayProps) {
             Copiar a semana anterior
           </Button>
         )}
+        {ofWeek.length > 0 && !copy.selecting && (
+          <SelectButton onClick={copy.start} />
+        )}
       </DateNav>
       <div className="mt-4">
         <Loaded queries={[query]}>
@@ -115,13 +156,35 @@ function Meals({ day, today, setDay }: DayProps) {
                   key={date}
                   day={date}
                   today={today}
-                  meals={query.data!.filter((meal) => meal.day === date)}
+                  meals={ofWeek.filter((meal) => meal.day === date)}
+                  copy={copy}
                 />
               ))}
             </div>
           )}
         </Loaded>
       </div>
+      {copy.selecting && (
+        <SelectionBar
+          count={marked.length}
+          onCopy={() => copy.copy(marked)}
+          onCancel={copy.stop}
+        />
+      )}
+      {copy.copying && (
+        <CopyDialog
+          title={
+            copy.copying.length === 1
+              ? copy.copying[0].title
+              : `${copy.copying.length} refeições`
+          }
+          rows={copy.copying}
+          week={week}
+          today={today}
+          onClose={copy.closeCopy}
+          onCopy={copyTo}
+        />
+      )}
     </Card>
   );
 }
@@ -130,13 +193,14 @@ function MealDay({
   day,
   today,
   meals,
+  copy,
 }: {
   day: string;
   today: string;
-  meals: Rows["meals"][];
+  meals: Meal[];
+  copy: CopyState<Meal>;
 }) {
   const openEditor = useEditor();
-  const { edit } = useActions("meals");
   return (
     <section
       data-day={day}
@@ -147,65 +211,124 @@ function MealDay({
       )}
     >
       <h3 className="flex justify-between px-1.5 pt-1 pb-2 text-sm font-medium">
-        {weekdayName(day)}
+        {copy.selecting && meals.length > 0 ? (
+          <button
+            type="button"
+            aria-pressed={meals.every(copy.isMarked)}
+            title="Marcar o dia inteiro"
+            onClick={() => copy.toggle(meals)}
+            className="relative underline decoration-ink-3 underline-offset-4 after:absolute after:-inset-2.5"
+          >
+            {weekdayName(day)}
+          </button>
+        ) : (
+          weekdayName(day)
+        )}
         <span className="tabular font-normal text-ink-3">{dayNumber(day)}</span>
       </h3>
       <ul className="flex flex-col gap-1.5">
         {MEAL_SLOTS.map((slot) => {
           const own = meals.filter((meal) => meal.slot === slot.value);
-          return own.length ? (
-            own.map((meal) => (
-              <li
-                key={meal.id}
-                className="flex items-start gap-2 rounded-xl bg-paper p-2.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => openEditor({ resource: "meals", row: meal })}
-                  className="min-w-0 flex-1 text-left"
-                >
-                  <span className="block text-xs text-ink-3">{slot.label}</span>
-                  <span
-                    className={clsx(
-                      "block text-sm leading-snug font-medium break-words",
-                      meal.eaten && "text-ink-3",
-                    )}
-                  >
-                    {meal.title}
-                  </span>
-                  {meal.note && (
-                    <span className="block text-xs break-words text-ink-3">
-                      {meal.note}
-                    </span>
-                  )}
-                </button>
-                <Check
-                  checked={meal.eaten}
-                  onChange={() => void edit(meal.id, { eaten: !meal.eaten })}
-                  label={`Comi ${meal.title}`}
+          // Lanche pode ter mais de um por dia: o botão continua depois do primeiro.
+          const more = own.length > 0 && slot.value === "snack";
+          return (
+            <Fragment key={slot.value}>
+              {own.map((meal) => (
+                <MealCard
+                  key={meal.id}
+                  meal={meal}
+                  slot={slot.label}
+                  copy={copy}
                 />
-              </li>
-            ))
-          ) : (
-            <li key={slot.value}>
-              <button
-                type="button"
-                onClick={() =>
-                  openEditor({
-                    resource: "meals",
-                    initial: { day, slot: slot.value },
-                  })
-                }
-                className="flex min-h-10 w-full items-center justify-between rounded-xl px-2.5 text-left text-[13px] text-ink-3 transition-colors hover:bg-paper hover:text-ink"
-              >
-                {slot.label}
-                <Plus size={14} aria-hidden />
-              </button>
-            </li>
+              ))}
+              {(!own.length || more) && (
+                <li>
+                  <button
+                    type="button"
+                    disabled={copy.selecting}
+                    onClick={() =>
+                      openEditor({
+                        resource: "meals",
+                        initial: { day, slot: slot.value },
+                      })
+                    }
+                    className="flex min-h-10 w-full items-center justify-between rounded-xl px-2.5 text-left text-[13px] text-ink-3 transition-colors enabled:hover:bg-paper enabled:hover:text-ink disabled:opacity-45"
+                  >
+                    {more ? "Outro lanche" : slot.label}
+                    <Plus size={14} aria-hidden />
+                  </button>
+                </li>
+              )}
+            </Fragment>
           );
         })}
       </ul>
     </section>
+  );
+}
+
+function MealCard({
+  meal,
+  slot,
+  copy,
+}: {
+  meal: Meal;
+  slot: string;
+  copy: CopyState<Meal>;
+}) {
+  const openEditor = useEditor();
+  const { edit } = useActions("meals");
+  const marked = copy.isMarked(meal);
+  return (
+    <li
+      className={clsx(
+        "flex items-start gap-2 rounded-xl bg-paper p-2.5",
+        marked && "outline-2 outline-ink",
+      )}
+    >
+      <button
+        type="button"
+        aria-pressed={copy.selecting ? marked : undefined}
+        onClick={() =>
+          copy.selecting
+            ? copy.toggle([meal])
+            : openEditor({ resource: "meals", row: meal })
+        }
+        className="min-w-0 flex-1 self-stretch text-left"
+      >
+        <span className="block text-xs text-ink-3">{slot}</span>
+        <span
+          className={clsx(
+            "block text-sm leading-snug font-medium break-words",
+            meal.eaten && "text-ink-3",
+          )}
+        >
+          {meal.title}
+        </span>
+        {meal.note && (
+          <span className="block text-xs break-words text-ink-3">
+            {meal.note}
+          </span>
+        )}
+      </button>
+      {!copy.selecting && (
+        <div className="flex flex-col items-center gap-2">
+          <Check
+            checked={meal.eaten}
+            onChange={() => void edit(meal.id, { eaten: !meal.eaten })}
+            label={`Comi ${meal.title}`}
+          />
+          <IconButton
+            label={`Copiar ${meal.title} para outros dias`}
+            icon={Copy}
+            size="sm"
+            variant="quiet"
+            className="-mx-1 -mb-1.5"
+            onClick={() => copy.copy([meal])}
+          />
+        </div>
+      )}
+    </li>
   );
 }
 

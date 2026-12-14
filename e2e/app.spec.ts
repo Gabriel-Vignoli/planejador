@@ -189,6 +189,112 @@ test("copia as refeições para a semana seguinte", async ({ page }) => {
   ).toHaveCount(7);
 });
 
+test("mais de um lanche no dia, e copia um só para outros dias", async ({
+  page,
+}) => {
+  await page.goto("/comida");
+  const monday = page.getByRole("region", { name: "Segunda", exact: true });
+  for (const [button, title] of [
+    ["Lanche", "Iogurte de teste"],
+    ["Outro lanche", "Castanha de teste"],
+  ]) {
+    await monday.getByRole("button", { name: button, exact: true }).click();
+    await page.getByLabel("O que vai comer").fill(title);
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Adicionar" })
+      .click();
+    await expect(monday.getByText(title)).toBeVisible();
+  }
+  await monday
+    .getByRole("button", { name: "Copiar Castanha de teste para outros dias" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  const day = (name: RegExp) => dialog.getByRole("button", { name }).first();
+  await expect(day(/^Segunda/)).toBeDisabled();
+  await day(/^Terça/).click();
+  await day(/^Domingo/).click();
+  await dialog.getByRole("button", { name: "Copiar para 2 dias" }).click();
+  await expect(page.getByText("2 refeições copiadas")).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await expect(
+    page.getByRole("checkbox", { name: "Comi Castanha de teste" }),
+  ).toHaveCount(3);
+  await expect(
+    page.getByRole("checkbox", { name: "Comi Iogurte de teste" }),
+  ).toHaveCount(1);
+});
+
+test("seleciona o dia inteiro, copia para a outra semana e desfaz", async ({
+  page,
+}) => {
+  await page.goto("/comida");
+  const next = page.getByRole("button", { name: "Avançar uma semana" });
+  await next.click();
+  await next.click();
+  const monday = page.getByRole("region", { name: "Segunda", exact: true });
+  for (const slot of ["Almoço", "Jantar"]) {
+    await monday.getByRole("button", { name: slot, exact: true }).click();
+    await page.getByLabel("O que vai comer").fill(`${slot} repetido`);
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Adicionar" })
+      .click();
+    await expect(monday.getByText(`${slot} repetido`)).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Selecionar" }).click();
+  await monday.getByRole("button", { name: "Segunda" }).click();
+  await expect(page.getByText("2 na seleção")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Seleção" })
+    .getByRole("button", { name: "Copiar" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Todos os dias" }).last().click();
+  await dialog.getByRole("button", { name: "Copiar para 7 dias" }).click();
+  await expect(page.getByText("14 refeições copiadas")).toBeVisible();
+  await next.click();
+  const copies = page.getByRole("checkbox", { name: "Comi Jantar repetido" });
+  await expect(copies).toHaveCount(7);
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(copies).toHaveCount(0);
+  await saved(page);
+});
+
+test("copia o treino com os exercícios", async ({ page }) => {
+  await page.goto("/treino");
+  await page.getByRole("button", { name: "Avançar uma semana" }).click();
+  await page.getByRole("button", { name: "Novo treino: Segunda" }).click();
+  await page.getByLabel("Descrição").fill("Pernas de teste");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Adicionar" })
+    .click();
+  await expect(page.getByText("Pernas de teste")).toBeVisible();
+  await page.getByRole("button", { name: "Exercícios" }).click();
+  await page
+    .getByLabel("Novo exercício em Pernas de teste")
+    .fill("Agachamento");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Selecionar" }).click();
+  await page.getByRole("button", { name: /Pernas de teste/ }).click();
+  await page
+    .getByRole("group", { name: "Seleção" })
+    .getByRole("button", { name: "Copiar" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^Quinta/ }).first().click();
+  await dialog.getByRole("button", { name: "Copiar para 1 dia" }).click();
+  await expect(page.getByText("1 treino copiado")).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByText("Pernas de teste")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "1 exercício" })).toHaveCount(
+    2,
+  );
+});
+
 test("exercício novo lembra a última carga", async ({ page }) => {
   await page.goto("/treino");
   await page.getByRole("button", { name: "Novo treino: Sexta" }).click();

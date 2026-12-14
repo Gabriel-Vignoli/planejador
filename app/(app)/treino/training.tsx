@@ -4,6 +4,13 @@ import clsx from "clsx";
 import { ChevronDown, Copy, Plus, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import {
+  CopyDialog,
+  SelectButton,
+  SelectionBar,
+  useCopy,
+  type CopyState,
+} from "@/components/copy-days";
 import { DateNav } from "@/components/date-nav";
 import { useEditor } from "@/components/editor/editor";
 import { LineChart } from "@/components/line-chart";
@@ -35,6 +42,7 @@ import {
   weekOf,
   weekTitle,
 } from "@/lib/dates";
+import { batches, copiesTo, orderedIds } from "@/lib/domain/copy";
 import { byTime } from "@/lib/domain/day";
 import { lastLoad, weekStreak } from "@/lib/domain/training";
 import { duration, kilometers, kilos, plural } from "@/lib/format";
@@ -55,7 +63,55 @@ function Training({ day, today, setDay }: DayProps) {
   const types = useRows("workoutTypes");
   const exercises = useRows("exercises");
   const { add, remove } = useActions("workouts");
+  const { add: addExercises } = useActions("exercises");
+  const copy = useCopy<Workout>();
   const week = weekOf(day);
+
+  /** Copia o plano com os exercícios; o que foi feito no dia fica de fora. */
+  function copyTo(days: string[]) {
+    const copies = copiesTo(
+      copy.copying!,
+      days,
+      workouts.data!,
+      (a, b) =>
+        a.typeId === b.typeId && a.title === b.title && a.time === b.time,
+    );
+    copy.finish();
+    if (!copies.length)
+      return toast({ title: "Esses dias já têm esses treinos" });
+    const ids = orderedIds(copies.length);
+    const rows = copies.map(
+      ({ day: date, from: { typeId, title, time, minutes } }, i) => ({
+        id: ids[i],
+        day: date,
+        typeId,
+        title,
+        time,
+        minutes,
+      }),
+    );
+    const moves = copies.flatMap(({ from }, i) =>
+      exercises
+        .data!.filter((row) => row.workoutId === from.id)
+        .map(({ name, sets, reps, weightGrams, sort }) => ({
+          workoutId: ids[i],
+          name,
+          sets,
+          reps,
+          weightGrams,
+          sort,
+        })),
+    );
+    batches(rows).forEach((batch) => add(batch));
+    batches(moves).forEach((batch) => addExercises(batch));
+    toast({
+      title: plural(ids.length, "treino copiado", "treinos copiados"),
+      action: {
+        label: "Desfazer",
+        run: () => ids.forEach((id) => void remove(id, ["exercises"])),
+      },
+    });
+  }
 
   function copyLastWeek(all: Workout[]) {
     const from = addDays(week[0], -7);
@@ -99,6 +155,7 @@ function Training({ day, today, setDay }: DayProps) {
         {() => {
           const all = workouts.data!;
           const ofWeek = all.filter((row) => week.includes(row.day));
+          const marked = ofWeek.filter(copy.isMarked);
           const hadLastWeek = all.some(
             (row) => row.day >= addDays(week[0], -7) && row.day < week[0],
           );
@@ -122,6 +179,9 @@ function Training({ day, today, setDay }: DayProps) {
                         Repetir a semana anterior
                       </Button>
                     )}
+                    {ofWeek.length > 0 && !copy.selecting && (
+                      <SelectButton onClick={copy.start} />
+                    )}
                   </CardHeader>
                   <ol className="divide-y divide-line">
                     {week.map((date) => (
@@ -132,6 +192,7 @@ function Training({ day, today, setDay }: DayProps) {
                         workouts={all}
                         types={types.data!}
                         exercises={exercises.data!}
+                        copy={copy}
                       />
                     ))}
                   </ol>
@@ -147,6 +208,27 @@ function Training({ day, today, setDay }: DayProps) {
                   <Types types={types.data!} />
                 </div>
               </div>
+              {copy.selecting && (
+                <SelectionBar
+                  count={marked.length}
+                  onCopy={() => copy.copy(marked)}
+                  onCancel={copy.stop}
+                />
+              )}
+              {copy.copying && (
+                <CopyDialog
+                  title={
+                    copy.copying.length === 1
+                      ? workoutName(copy.copying[0], types.data!)
+                      : `${copy.copying.length} treinos`
+                  }
+                  rows={copy.copying}
+                  week={week}
+                  today={today}
+                  onClose={copy.closeCopy}
+                  onCopy={copyTo}
+                />
+              )}
             </>
           );
         }}
@@ -240,12 +322,14 @@ function DayOfWeek({
   workouts,
   types,
   exercises,
+  copy,
 }: {
   day: string;
   today: string;
   workouts: Workout[];
   types: Rows["workoutTypes"][];
   exercises: Exercise[];
+  copy: CopyState<Workout>;
 }) {
   const openEditor = useEditor();
   const own = workouts.filter((row) => row.day === day).sort(byTime);
@@ -271,6 +355,7 @@ function DayOfWeek({
               workouts={workouts}
               types={types}
               exercises={exercises}
+              copy={copy}
             />
           ))}
         </ul>
@@ -294,18 +379,50 @@ function WorkoutEntry({
   workouts,
   types,
   exercises,
+  copy,
 }: {
   workout: Workout;
   workouts: Workout[];
   types: Rows["workoutTypes"][];
   exercises: Exercise[];
+  copy: CopyState<Workout>;
 }) {
   const [open, setOpen] = useState(false);
   const own = exercises.filter((row) => row.workoutId === workout.id);
+  const name = workoutName(workout, types);
+
+  if (copy.selecting) {
+    const marked = copy.isMarked(workout);
+    const type = types.find((row) => row.id === workout.typeId);
+    return (
+      <li className="py-1">
+        <button
+          type="button"
+          aria-pressed={marked}
+          onClick={() => copy.toggle([workout])}
+          className={clsx(
+            "flex min-h-11 w-full items-center gap-3 rounded-xl bg-paper px-3 py-2 text-left",
+            marked && "outline-2 outline-ink",
+          )}
+        >
+          <Dot color={colorVar(type?.color)} />
+          <span className="min-w-0 flex-1 break-words">
+            {name}
+            {own.length > 0 && (
+              <span className="block text-[13px] text-ink-3">
+                {plural(own.length, "exercício", "exercícios")}
+              </span>
+            )}
+          </span>
+        </button>
+      </li>
+    );
+  }
+
   return (
     <>
       <WorkoutRow workout={workout}>
-        <div className="mt-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           <Button size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
             {own.length
               ? plural(own.length, "exercício", "exercícios")
@@ -316,13 +433,21 @@ function WorkoutEntry({
               className={clsx("transition-transform", open && "rotate-180")}
             />
           </Button>
+          <Button
+            size="sm"
+            icon={Copy}
+            aria-label={`Copiar ${name} para outros dias`}
+            onClick={() => copy.copy([workout])}
+          >
+            Copiar
+          </Button>
         </div>
       </WorkoutRow>
       {open && (
         <li>
           <Exercises
             workout={workout}
-            name={workoutName(workout, types)}
+            name={name}
             own={own}
             workouts={workouts}
             exercises={exercises}
